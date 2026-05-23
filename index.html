@@ -47,6 +47,7 @@
   </div>
 
   <script>
+    // ==================== COMPLETE WORKING GAME ====================
     const W = 960, H = 640;
     const WORLD_W = 2600, WORLD_H = 860;
     const RESOURCE_MAX = 24;
@@ -60,6 +61,24 @@
       pearl:    { name: 'River Pearl',   points: 58, color: '#d1d5f0', radius: 6,  weight: 6  }
     };
     const TYPE_KEYS = Object.keys(RESOURCE_TYPES);
+
+    // === Pixel art assets recovered from earlier image_gen generation ===
+    // These live in assets/ so they are easy to manage and don't bloat the HTML.
+    const playerSheet = new Image(); playerSheet.src = "assets/player_sheet.png";
+    const arapaimaImg = new Image(); arapaimaImg.src = "assets/arapaima.png";
+
+    const resImgs = {
+      insect: new Image(),
+      worm:   new Image(),
+      tetra:  new Image(),
+      fruit:  new Image(),
+      pearl:  new Image()
+    };
+    resImgs.insect.src = "assets/mayfly.png";
+    resImgs.worm.src   = "assets/bloodworm.png";
+    resImgs.tetra.src  = "assets/neon_tetra.png";
+    resImgs.fruit.src  = "assets/acai.png";
+    resImgs.pearl.src  = "assets/pearl.png";
 
     let canvas, ctx;
     let player = { x: 1250, y: 420, vx: 0, vy: 0, angle: 0, size: 1.0, mouthOpen: 0 };
@@ -326,50 +345,46 @@
     }
 
     function drawResource(r) {
-      const sx = r.x - camera.x, sy = r.y - camera.y; const def = RESOURCE_TYPES[r.type]; const t = Date.now();
-      ctx.save(); ctx.translate(sx, sy);
-      if (r.type === 'insect') {
-        ctx.fillStyle = '#f1d48a'; ctx.strokeStyle = '#d9b86a'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 2.1, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(241, 212, 138, 0.55)';
-        ctx.beginPath(); ctx.ellipse(-1, -3.5, 6, 3.5, -0.6 + Math.sin(t * 9) * 0.2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(2, 3.2, 5.5, 3.2, 0.55 + Math.cos(t * 8) * 0.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#f1d48a'; ctx.fillRect(-4, -1, 8, 2);
-      } else if (r.type === 'worm') {
-        ctx.strokeStyle = def.color; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-7, 2);
-        for (let i = 0; i < 6; i++) { const px = -7 + (i * 3); const py = Math.sin(i + t * 4.5) * 2.6; ctx.lineTo(px, py); }
-        ctx.stroke();
-        ctx.fillStyle = '#8f2e2e'; ctx.beginPath(); ctx.arc(-7, 2, 2.2, 0, Math.PI * 2); ctx.fill();
-      } else if (r.type === 'tetra') {
-        ctx.fillStyle = '#4cc9f0'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ff4d6d'; ctx.fillRect(-4, -0.8, 5, 1.6);
-        ctx.fillStyle = '#3aa8d1'; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-12, -4); ctx.lineTo(-12, 4); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(3.5, -0.8, 1.6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(4, -0.8, 0.9, 0, Math.PI * 2); ctx.fill();
-      } else if (r.type === 'fruit') {
-        ctx.fillStyle = def.color; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#4a2b4a'; ctx.beginPath(); ctx.arc(-3, -2, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(3.5, 1.5, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#2f5c38'; ctx.beginPath(); ctx.ellipse(1, -8.5, 4, 6.5, -0.6, 0, Math.PI * 2); ctx.fill();
-      } else if (r.type === 'pearl') {
-        const grad = ctx.createRadialGradient(-2, -2, 1.5, 2, 3, 9);
-        grad.addColorStop(0, '#f0f4ff'); grad.addColorStop(0.4, '#d1d5f0'); grad.addColorStop(1, '#8f96c4');
-        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(-2, -2, 2.1, 0, Math.PI * 2); ctx.fill();
-      }
+      const sx = Math.floor(r.x - camera.x);
+      const sy = Math.floor(r.y - camera.y);
+      const img = resImgs[r.type];
+
+      if (!img) return;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+
+      let dw = 18, dh = 18;
+      if (r.type === 'worm')   { dw = 26; dh = 10; }
+      else if (r.type === 'tetra') { dw = 20; dh = 10; }
+      else if (r.type === 'fruit') { dw = 22; dh = 22; }
+      else if (r.type === 'pearl') { dw = 13; dh = 13; }
+
+      ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
       ctx.restore();
     }
 
     function drawPlayer() {
-      const sx = player.x - camera.x, sy = player.y - camera.y; const t = Date.now();
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(player.angle);
-      const s = player.size || 1;
-      const speed = Math.hypot(player.vx, player.vy);
-      const wag = Math.sin(t * 0.011 + speed * 0.6) * (0.45 + Math.min(1.8, speed * 0.18));
+      const sx = Math.floor(player.x - camera.x);
+      const sy = Math.floor(player.y - camera.y);
+      const t = Date.now();
 
-      ctx.fillStyle = '#463729';
-      ctx.beginPath(); ctx.moveTo(23 * s, 0); ctx.quadraticCurveTo(9 * s, -14 * s, -20 * s, -8 * s); ctx.quadraticCurveTo(-34 * s, 0, -20 * s, 8 * s); ctx.quadraticCurveTo(9 * s, 14 * s, 23 * s, 0); ctx.fill();
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(player.angle);
+
+      const speed = Math.hypot(player.vx, player.vy);
+      const frame = Math.floor(((Math.sin(t * 0.009 + speed * 0.25) + 1) * 1.5)) % 3;
+      const frameW = 80, frameH = 32;
+      const sxFrame = frame * frameW;
+
+      const s = player.size || 1;
+      const dw = 72 * s, dh = 29 * s;
+      const dx = -42 * s, dy = -14.5 * s;   // registration so rotation feels natural around "nose"
+
+      ctx.drawImage(playerSheet, sxFrame, 0, frameW, frameH, dx, dy, dw, dh);
+      ctx.restore();
+    }
 
       ctx.fillStyle = '#63523f';
       ctx.beginPath(); ctx.moveTo(19 * s, 2 * s); ctx.quadraticCurveTo(3 * s, 10 * s, -18 * s, 5 * s); ctx.quadraticCurveTo(-22 * s, 0, 19 * s, 2 * s); ctx.fill();
@@ -411,11 +426,26 @@
     }
 
     function drawArapaima(sx, sy, angle, stunned) {
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(angle);
-      const s = 1.32; const t = Date.now(); const wag = Math.sin(t * 0.009) * (stunned ? 0.25 : 0.65);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(angle);
 
-      ctx.fillStyle = stunned ? '#2f3a33' : '#25332a';
-      ctx.beginPath(); ctx.moveTo(28 * s, 0); ctx.quadraticCurveTo(4 * s, -15 * s, -26 * s, -9 * s); ctx.quadraticCurveTo(-42 * s, 0, -26 * s, 9 * s); ctx.quadraticCurveTo(4 * s, 15 * s, 28 * s, 0); ctx.fill();
+      const dw = 90, dh = 36;
+      ctx.drawImage(arapaimaImg, -dw/2, -dh/2, dw, dh);
+
+      if (stunned) {
+        const t = Date.now();
+        ctx.strokeStyle = 'rgba(245, 245, 200, 0.6)';
+        ctx.lineWidth = 1.5;
+        const st = t * 0.012;
+        for (let i = 0; i < 2; i++) {
+          ctx.beginPath();
+          ctx.arc(8 + i * 6, -14 - Math.sin(st + i) * 2, 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
 
       ctx.strokeStyle = stunned ? '#37443b' : '#1f2a23'; ctx.lineWidth = 1.4 * s;
       for (let i = 0; i < 4; i++) { const bx = 12 * s - i * 11 * s; ctx.beginPath(); ctx.moveTo(bx, -7 * s); ctx.lineTo(bx - 3 * s, 7 * s); ctx.stroke(); }
@@ -580,7 +610,7 @@
 
     function init() {
       canvas = document.getElementById('game'); ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = false;  // crisp pixel art
       initDecor();
       for (let i = 0; i < 12; i++) spawnResource();
       camera.x = 480; camera.y = 180;
