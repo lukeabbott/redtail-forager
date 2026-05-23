@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redtail Forager • Ion's Adventure</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+    
+    :root {
+      --water: #0a2744;
+    }
+    
+    body {
+      font-family: 'Inter', system_ui, sans-serif;
+    }
+    
+    .title-font {
+      font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    canvas {
+      image-rendering: crisp-edges;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+      border: 1px solid #1e3a5f;
+    }
+
+    .water-bg {
+      background: linear-gradient(180deg, #0a2744 0%, #0f3a5a 35%, #062033 100%);
+    }
+
+    .resource-pill {
+      transition: transform 0.1s ease;
+    }
+
+    .fish-shadow {
+      filter: drop-shadow(0 10px 15px rgb(0 0 0 / 0.3));
+    }
+
+    .stat {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .game-overlay {
+      background: rgba(6, 32, 51, 0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .caustic {
+      mix-blend-mode: screen;
+    }
+  </style>
+</head>
+<body class="bg-[#0a1f35] text-slate-200 overflow-hidden">
+  <div class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <div class="border-b border-white/10 bg-[#0a1f35]/95 backdrop-blur-md z-50">
+      <div class="max-w-[1100px] mx-auto px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-x-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center shadow-lg">
+            <span class="text-white text-2xl leading-none mt-0.5">🐟</span>
+          </div>
+          <div>
+            <div class="text-2xl title-font tracking-tighter font-semibold">redtail forager</div>
+            <div class="text-[10px] text-red-400/80 -mt-1 tracking-[2px] font-medium">ION'S RIVER ADVENTURE</div>
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-x-2 text-sm">
+          <div class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 flex items-center gap-x-2">
+            <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+            <span class="text-emerald-300 text-xs font-medium">AMAZON TRIBUTARY</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex items-center justify-center p-6">
+      <div class="w-full max-w-[980px]">
+        
+        <!-- Game Container -->
+        <div id="game-container" class="relative rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-[#051b2e]">
+          
+          <!-- Canvas -->
+          <canvas id="game" width="960" height="640" class="block w-full max-w-[960px] mx-auto bg-[#0a2744]"></canvas>
+          
+          <!-- HUD Overlay (drawn on canvas but we layer some UI) -->
+          <div id="hud" class="absolute inset-0 pointer-events-none hidden">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Controls bar -->
+        <div class="mt-4 px-2 flex items-center justify-between text-sm">
+          <div class="flex items-center gap-x-4 text-slate-400">
+            <div class="flex items-center gap-x-1.5">
+              <kbd class="px-2 py-px text-[10px] font-mono bg-white/5 border border-white/10 rounded">WASD</kbd>
+              <span class="text-xs">or</span>
+              <kbd class="px-2 py-px text-[10px] font-mono bg-white/5 border border-white/10 rounded">ARROWS</kbd>
+              <span class="ml-1 text-xs">to swim</span>
+            </div>
+            <div>
+              <kbd class="px-2 py-px text-[10px] font-mono bg-white/5 border border-white/10 rounded">SPACE</kbd>
+              <span class="ml-1 text-xs">/ <kbd class="px-1.5 py-px text-[10px] font-mono bg-white/5 border border-white/10 rounded">SHIFT</kbd> to boost</span>
+            </div>
+            <div>
+              <kbd class="px-2 py-px text-[10px] font-mono bg-white/5 border border-white/10 rounded">F</kbd>
+              <span class="ml-1 text-xs">/ <kbd class="px-1.5 py-px text-[10px] font-mono bg-white/5 border border-white/10 rounded">E</kbd> to spit</span>
+            </div>
+          </div>
+          
+          <div onclick="togglePause()" class="cursor-pointer flex items-center gap-x-1.5 text-xs px-3 py-1 rounded-full border border-white/10 hover:bg-white/5 active:bg-white/10 transition-colors">
+            <span id="pause-label">PAUSE</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer info -->
+    <div class="pb-6 text-center text-[10px] text-slate-500">
+      Red Tail Catfish is Ion's favourite animal • A small tribute built with care
+    </div>
+  </div>
+
+  <!-- Results Modal -->
+  <div id="results-modal" onclick="if (event.target.id === 'results-modal') restartGame()" class="hidden fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center">
+    <div onclick="event.stopImmediatePropagation()" class="bg-[#0c2744] border border-white/10 rounded-3xl max-w-md w-full mx-4 overflow-hidden shadow-2xl">
+      
+      <!-- Modal Header -->
+      <div class="px-6 pt-6 pb-4 bg-gradient-to-b from-white/5 to-transparent">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-red-400 text-sm tracking-widest font-medium">FORAGING COMPLETE</div>
+            <div class="text-3xl title-font font-semibold tracking-tighter mt-1">Ion's Haul</div>
+          </div>
+          <div class="text-right">
+            <div id="final-score" class="text-6xl font-semibold tabular-nums text-white"></div>
+            <div class="text-xs text-slate-400 -mt-1">POINTS</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-5 space-y-4">
+        <!-- Breakdown -->
+        <div class="space-y-2" id="results-breakdown">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Best score -->
+        <div class="pt-3 mt-1 border-t border-white/10 flex justify-between items-center text-sm">
+          <div class="text-slate-400">Personal Best</div>
+          <div id="personal-best" class="font-semibold text-emerald-300 tabular-nums text-lg"></div>
+        </div>
+      </div>
+
+      <div class="border-t border-white/10 px-6 py-4 bg-[#081f35] flex gap-x-3">
+        <button onclick="restartGame()" 
+                class="flex-1 bg-white text-[#0a1f35] hover:bg-white/90 active:bg-white font-semibold py-3 rounded-2xl text-sm tracking-wider transition-all">
+          FORAGE AGAIN
+        </button>
+        <button onclick="shareScore()" 
+                class="flex-1 border border-white/20 hover:bg-white/5 active:bg-white/10 py-3 rounded-2xl text-sm transition-all">
+          SHARE HAUL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tailwind script
+    function initTailwind() {
+      document.documentElement.style.setProperty('--accent', '#c2410f');
+    }
+
+    // Game constants
+    const W = 960;
+    const H = 640;
+    const WORLD_W = 2600;
+    const WORLD_H = 860;
+    const RESOURCE_MAX = 24;
+    const GAME_DURATION = 180; // seconds
+    const MAX_SPIT = 4;
+
+    // Resource definitions
+    const RESOURCE_TYPES = {
+      insect:   { name: 'Mayfly',        points: 8,  color: '#f1d48a', radius: 6,  weight: 26 },
+      worm:     { name: 'Bloodworm',     points: 14, color: '#b84e4e', radius: 7,  weight: 22 },
+      tetra:    { name: 'Neon Tetra',    points: 22, color: '#4cc9f0', radius: 8,  weight: 18 },
+      fruit:    { name: 'Açaí Cluster',  points: 31, color: '#6d3f6d', radius: 11, weight: 14 },
+      pearl:    { name: 'River Pearl',   points: 58, color: '#d1d5f0', radius: 6,  weight: 6  }
+    };
+
+    const TYPE_KEYS = Object.keys(RESOURCE_TYPES);
+
+    // Pixel art sprites generated with image_gen tool (16-bit retro style, processed with point-filter resize + transparent black keying for crisp self-contained assets)
+    // Player: 240x32 sheet (3x 80x32 frames for tail wag swim cycle)
+    // Arapaima: 120x48
+    // Resources sized for visual parity with original procedural (drawn scaled)
+    const playerSheet = new Image();
+    playerSheet.src = "data:image/png;base64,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" +
+                  "
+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" +
+                  "1
+7ojF/kiaEPBrKU3qHHma6KAodxjizih8ZwmjESECr0539PfnpzgsMCwDV4YNV33kfFSuxMA1iagxdPKEduJInSVPHblzWGvopI7VxpMNK77sDM9qYN5ZrEDhYcULi8ZyTpX+4Zzpo1OUo5p3r6wSAecsSWLoD0tqVYwYWqnl6HSLVivj4lKX3qgiNIHuqKKTZ6jCldU+lffiYyRExVnLTCvTflFJE8JNdZ+2Vk+lCS9mKQCfTBNeTBzfrT2fS1O+kiZ8u2qoFZ5IHD/LUzR3NO2Engg/6Q643h0yKCq6VcPzacKfHZvlcFSaIHjnWIlwUSM/qmreqksSazmSpZzMM1JrMVboWeHCsOD5KvJZE3nSwlRUogrL0dLF8KEqC4mhmW9xaLbFwvKQy8tD1EDqDBEY1Q2NDxgjzOQJR2Y7lEG5vNxjVDbUTaBqAken21xZ7TOoKmnCmLetNtcflaIbFYHdF3K74uk00xkr1ChOhG6ILPkgPiqNxp1Wuz26rE0EUZXMGp5OnCJQKAx8pOe93Hw4x0jF8PfPPqZfmsoQFUaNsloHLpcNZ1X5WV3z/aKgr1HSiAav4pxRZ4UmROomSARSZzGC5mlC6sZrw6Xe6Ib1Wp4k+C2OeyMOUni8sxXf9rX0rpcPhG/MH9K/ODFLpuA9DGrlchU4HwJvBc/3y4pLoSEDoo/jmoYz+KiUtZcmRrLEIUDirKaJw1mhN6oYltU2OZwZF3K21g3uANvqV08kKf944ihdIld85EXneKOoeA7hq2nGd3zgH1a6nK5G22TKRHh9pqWvTuUkKnw4ani7rDhXNSxr3Lj3Ey7XOWMoVVkOAbXC3z53jNdyR9nA0EeW6sh7ZcPPJfLTsuJ0URIEsT4SY8RZo85aKh+k8QExhsRaVJUsdeqM4KPSHY5uGL9WmlDWntvZZLqjs2Dr+8Tj/UnZVQDZ43PYXuXdTZiokBvL7x2Z0aOZUKlyrQmcG9acKxsWvZeDqJxYi7OGqBBixG+JBEa2978eXXcrIGzKeu9LMut7vZvdrW/Tbdmukxtn4/V94qDKl2am9PWZDC9QROX8qObMqOZS3UhxgPLwOOo6jaoSo1KHsFGNF9na4yZXIuubEtvrAgcxzo1z4evkCwSFWev0n58+zmstx9ul5/E8Ydkq/9Ut+PflEd8ZDATVzQruOm07Bdns5qY7DG1r+dbRWZ12UEa4VgfOFhUXyloG4SBn5GRt4lPCWvFra6AwstWOZJPTjfHdtTC6J2f7EroO3fF6MMiWdvSAbWzteUzxXnKbjQlk9437Pb+CQOShOElz6zhYhL9JFN84rskNk9Qm53v1sO5c94u5dT1a1vHV6bY+mSe80zS8OSy5PN6HZV2fuMvTdodRrG/P7FwErTvzuO5yE8dn66Ea2dXm2DWQ7cb33eHnoYfdccLqwZ9LfRi+QWR/mLWK+Bi6MRXe3jnre8XF/uel9piMRNZ0DHdtLDatbNPm1o/qHvzk4f37dpf9T2JNMME9wPZ/FNiE3vQJsyXtjQ/hPxbsr/PNdbz9NifYBRNytmPCxwQTPML4qDjw5OsT7gEmhE7wUbCBj4IOE0wwwX3CZMLYBxOCJniQmKT7EzwUkD0+mxjnncLc2u0T0jfxoL5g71Hk/9Ha8PkI41E0ngkm+Oji/wFth3Hm47N/MgAAAABJRU5ErkJggg=="";
+    const arapaimaImg = new Image();
+    arapaimaImg.src = ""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" +
+                  "
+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" +
+                  "R
+M/pprntpliNthnqKYUnaixE+gAShBaEOhBCINOTjGiEl3sDtuyn3P91C0KQSB6c17366zYc/vEGSSGwB42GNSgXjQY1WEY++POP0sOLoYMpGN+XW3R7Pf3fGd390m5/++Dnf/v4O+4cF7W4CQpHnlu2dDkcHNUoLytIyGFqUFgyOp5weGoQMHDzLyUcWGeDpwzHTiSFB8OLRhDK3JMLz9GFOmXsiLdh/PmU8qMnaEfvPS14+bhjO24CtLLbWtLoxcSbpdyNMDcYG6uA4e1nQ6gfq2qK1RMeNqk3bMRs3YgaDgqwdc+tuj+FRwXhQ0erHyEgRx5rv/OO3+KTaYzKoQ1VYxkcFB0+GHD0fC4S8Sqd1IdN5Qgmi1amzK2mvgI41Nx/sBgKIEKiNB9dkeK31KC0wlSeK4N53djg5KEgSSV05Ot2Y/k5KCIbhqaHTijk5KuhuJJwcTGm1Io4Oc2693cV6iCU4KanGJUk7oZhUZC1NWTq6Xc3JQcn2XoZzgcMnOfe/s8nhsynl2HDnW32efDFCK8Gt97s8/OUp/Y2E/u2Mh788Yedmi+5uxuPPB+zcTok7mme/HXHzbpu4pXjxxYidvYy0H/PNrwZs7CZMxoZ2qti63SaEwMatFnXtcDbQ3dAcvig4OylptxP6uwlZW+NtAOE53i8YHDrq4xP+zT+9wfBsym8nLXbv9Hj1eEKnpehvZYwKw+lhQZopuhsJna0EHQvSRPO3f/aUR78+FEKqxmFdWXC4WhuQl7m2JS5YzmkKia0dwxcjdCQRShLHCh3LpmAgoCoMSgRu3u/z6knebFAKdm6lJKnk7LjkxZcTbOV58c2QuK04eJazcSPi8MWYG2+1GQ8NeMfUeKbHU2693+X42Zj3P9tiMnG025qtOx0mI8PmTgZRRDG2ZL0E4wVpqpBxhEWSthQ2AFqRtDSVAak1rY7GeEGURrR7McYroiyi1YuwaHQW0d1MMEESxYrRccn2Zsz9T3cQInD7fo/hqWFwVON9YP9JgSkDWSvi/rd63HqnRdqWbN1O6W2ltHqaaeG4fyvwx584/sEPFfnTI778fIzUim++HPHz/7dPNTXc/ajPjbdalJOaRz875pf/8yV//T+ec/97N2n30hC8v6YevlypunCylmzvCgMuZpUYCOy+txV0FhFswNYOZ12TubEeazzZVkanr+huJSgN5dQxPCpJI0Xc1gRPkyLcSJgOKtobMZNBTX8nY3xm6PYVJkjspGTzVpuTFxM2dlPKwqM0WAdaBpwF5wI6hmJsUZFCSjC1b1Sqs9gqoBOFd4G69KRtTXAea5lVCwLWQhQJgvcEqVEq4I0nCEk5tZSnE374z+7xxd8e8+AHNzk+mJKmERu7EeOzmsGRIU4lo9OCDz/bRGiJlIKTw5KNrZiisDz6fMToqOLtjRrvBcc2ZfNWStaKMIXh9p0u1ji++ptD9r8eznLrTTgFjgd/8m54/rsTxqdT0XThsD5EmqOfvNIQt6aBLJyXlwgMno1EsB7vA0IpojRGpxEy0ahI0t9NuPFOm3xoOT2sOHtVERzkuWH/mzGnB1OSVsTR4zHtjZSjpzmdvubloyESy2jsGL0ck21lPP7NgI3bLQ5eFLjKorOIF78bIGJJ6WD/4Rky04zHjvHJlHQzYXBUUU4rol7K6WEFIqC7KflZTZQIXKSZnJa0+xE2KOpJTXcnpaigHJb0b7bJc4cpGgl995Mdnn09RGrJ/tMJUkI+rXny5ZhXL8pGFWrwPjAZWYqJoSoNcSx49nBEfmbYfStj74MOp7rPKO3T24wYvMyp85J7Dzb5+hdH/O//8oV48ftjQYAoS0PSaYW0l4XujV44fDJifFoIZkr3gjZiRfw7J93qghuuGO/LevR5XHxO6vZWK7S3UnSkSNoxKpZIJajzmnce9DGlo5g2KcY6dxjjKIYV1gZc7QhCUOUGoCkqELC1R2rZ5LBDwNYGoSRupiWklOTjCld50q5mfFrda09vp8" +
+                  "XZ
+QVNIUJGiGBnSdoS3nnrqSFoRpnIE10ism83lrQffZNSC8wSp8AiCdXgUxbDk9gc9Tl8VdDoxk1FNayMB0eSYb73bZjwyVBNL3FJMzizBQ383w9aO6cghgZODkmLaFE7iVOIrQ3VWMh5UvP/ZNm/d3+D//tevOHx0KqRQqEijW3GQWiCkorORMXo1EdNh+R+WJJHLmsf6hgW5mrhhJrPhYq7zAkHSScLmOz0kAUnAFjXVpGK4P2b7ZsydTzoUwwpTe4qRYTyoyE9ryomhGltM6ZkOKvKRoyoco0FJPbWcHVXgA2UFk8OCbKvFy98PiSLBNPcM9ye0Nlu8ejJu8tJJxPAgR8cS6xW+crS3Wpyd1IjgiDopo+OaNJUEHTF4OaG/k1LWgrOXE3q7GZPcUgwKOtspw8Mp9VlB2o05259QDiuqqWtgKg1CCo5fTDGVByHYfzxlcmRo9xWdDcXkrOL2vQ7js5Inv59wcljx4vEUFSmiVGIqz4vfjxm8KAgIvvejPfpbLf7sP/5GjI+nQqoIH0DGOggt8QE29zpU4wLvHELKS8IuS+15OnPZtIYwk+DlAvVyp+G5RAvB9t3NPw0e6tI3khE8Re7YvhHxziddvvjpGXgoJpZybDBTSyCgIoX3oZFS5xECbGXBgykd3jjq0iKQWOMIAWQ0k+DSouNGOqNMEZCU45q0rSmnszlqi3eN3cQGVCRxrunQkFpSlx6tBDKJMKUjSiUWRTCOpBtTlR4lQaWaqgjY0qCURMWa4qykt51w9qrAuUDamrUTmSa7Nx026dW4FWFKT6un8KYpdRrjsZXj6PGYYB2tzYS739okzTQ//k+/EfiAkI0W1bFGxepPQRBnmu5GxOHjgRBCXTYbrJTU9c/kRTvLfFlrXg2cq2o8vZudoBIFQhDFChVJpFbY0rB7q8X4yGCsxwHOBspxjYxmTtysdcY7h4x048vJ5p5ONDqNUFFMOSqRkWZyXFINK6qppy48ZW6xFqqxpZhYTBEIQVDVgnJUknRTBgcVwnribsbh4zGxCohYc/J0RKevMQFGL8foWDI+qTCjEiEFk+MKXMA6T50bpGxgys+aWnFZOIQArQEXOH2ek48tZ6+mTAY1p69KVCQYHReUY8Ngv8L7QJRITG44fT5Bx4KNvTa373XY3E358X/+nQCQonHuhBToLApNC5Jn82bGcH9ylR6rhHCNeoYriY4wV724ENuZYy3J+sns3YAPEGUaYwI6ktQlVC5QTxzW+pm0NbZQSomrLTJSeOexZY0tjAghzNJxFQAqUqhEB1vWRFmCrSyussi4Kb6DQ0ZyVrgITE4rkm5MQFCclaTdhLqoEWclKomYDCu0BR3FVFOHJzTZNyFwXuGKiux2yvi4AmdpbWXkgxpX1qhE4YLg+MkQoSSjo5LNmxmTkUdIxeiwJE41w1dNjbrKLVk3JriA9k0t+vjZhGJUk/UTskxya6/N1jst/uq/PwHvkEpfpCB1qgOiaRGOWxGdfsqzXx2KxotuiHveY7Ygh6sk+6ISFc696BX6e2EaT9KKQtyOsbYJK6RWlBPD4MWIjd2U8cQyOauJW4rWZou4HeMqCyEQZgUGQsDklTDTSpx75cE7gg9EqQpxOwoAdV6JcpCL4AM6ixo+mzXGOetQUcOXUkmcCQTn8UFST0psbSmnTX7amoCZGpyxFKMak9cAlOMagicIwfSkQGqJc4HJSQmi6UopRpWo8hpvPBI4/GYolJZIPM44fG2IM9UUNLSinjrK3FLXARlBObGYwrD3cZ86N+zeavPedzd49WjIydORUFo3JiV4wFNPamFLh6kcO2+1mRxPCMEiVLNvKZmVGP2lxl17zUvwyhZYroh/mPWzSdUkwadnJc46olgxPCp468EW5b7F1o66MkglEVo1L/qGyKG2uNrOSmQNGJ2ddsg2MqSS1LWjnhpUrIMtLbYywhkbdKSbWrHWSOHxxuKMRQJ+NldwDhlrfGmQOiI4M9MKEbYsi" +
+                  "NsJ
+3nkEDp3FlMOyIZ7QCFsRa0Ha1g0zdTJsUQdnHBt7HQiBtBWF578fsHmrTTmp0ZFidDglKEE+yOnutnDWIwXYOlAOG29exhJTWfp7GdbBb//8APA428S4STcNOpaIGcHKqRHTQRHa7YgkS4M1Xjgh6N9ohTsPtvn8J8+EtZ6FtOVKVX3eVYnmSsFh4eTfJfFvfLQbhFTU06rpv/KeclyTxIr2bovRYU7WTbE2UI2rJgQJjdrRqaYaTjFFLYSQTbrvdi90d1s447C2aSoIIeBqj7Nga4sznmA93joRtZMAATXrhkw6miq3uLIm7TVJEx2J2bo0HCnkhR+i0whnLAhBd7Np3OtsRM14JFEssJXDB3AWfPDkE4MxjrQdMTgoOPp6INJ+EoIPTbutAKkU3lha/RZRprDGkXY0rvZIrTh9NqTVjRmdVqQtxe07XcanU3yQuNCkdxufBLzzlOOK3k5Gq6MJzqKjmLPjkh/9q3v88ifPefjzV0LIS/V+XQvvpQ0WSzFWCIhwrvMDSs+ayyREqabKa4SA7k6belxhTGPbTFHjZwQMPiATjZlUBK1o9VOGRX1h76NWhGd2WGGWggu+8YB1IpAKjHQELVFpEqpRiRlXorvbCtYKijNL0okRIQIhyHYysI4oS8iPp0StBG9d0xqXaIpBCaJpv91+p40hcHxcYKomA2ct6EjgTKNelJJY67nz8QbCOw6/sbR3W6E4LYhaURNG+oCfeeqTwRQ1VuhEYSpPdztFSejd7DI9K2n1E3o3UqyU9N7q0+lokqTxS7x3aN30eUexBgLOeWztQAk++N4NTo5rDp5NAbXWcV7dsrOqkffCuWokQSVxUNE5MBAlGilgtD9Eak0QVdMFmWmUbE4kCNGEG0IIkIKkpRr1PFvCFKZJXYZAlCkQ4L3Clp66dNjKIRXEnZjxwYR6Wom9j7aDiBSn+1Ns4agnNQGoTyqSXow1TT91ayujGleNDRcBJQXJZkYiHR99fxdTNaGVURDHCqUlxjkEgihSDI9LnA/cfdDHTWs+/8k+DoHUasbIFhVLlJ71W80k2tomXBNScjypkFqgpCTrxvgQGB+Xs15wsFVAaUWUClobMVGkENA0IYqmTTcA03FNlRtGr3LhynpGmxW9uSu6QhZz0cs9PeeHiLVk6+5m0JmmmhhsaaknFeW4KVAnnSxEaYRKNcFBlApUoslPS8SsrTROAzfea3P8cMLR46EAaG1kYfv+Js54COBs42RIqRASlGgcmuMnI6GUYPtOPyS9hHxkKUc1vnYX+fHgQ7N2SzeeuxIUg6kIziMTfbG3j354K/RuxGAa1e28xTswzpG2NN7A8LSi3U/ZuZnx7IsBX//6DKVocto2oGKFrW3j+EDTtz1/LMc3piE4d6ENEcw0YNOTJZXEOw+uaSj0vmnKOz+lIaVongcIzuNqK7zzK03n2r7oy7NJ5zHw6v5dIQXDlyNMaUWj98+5QxJQ2MoJncbBTM2MuyTtLCLrxlQTQxTDnU83GJ+W3P3OFjqS4ejpREzPKpGdlCFKZ/ZEBJJUNe2yk4ppXlOOjNjea4dsswW6SXzUkwopJSLRuNqhtMLUFp02iIuziOlg2mSAkLjKzPbR9FLHaEwITCclVWVpb6S02wlnxwXOe96618Xknp/+t4eMB0Zkm2nw1uNKi9CSetyERt4EvPcY45qYVstwfhpCRjMXIITGttqm3dabGu+CEHM1ACFEOE8JB+8FweN8k9sO/tJjFrPw9aoDvd6jFms/4bCyu+MCoMVjHCEgtSLdaAepBa5q2nXSXko9rkEG4kRx806LvQ867D+aAILBQcH4uKScONJOhLcOZ5ssV9qN8dazebuNKR0mNPnrclwjtCYYh6ksUgv6extMT3JUrKiLGm8c05NcNDUwMROiQNaNw3f/4VtNB7MSSC3AwPi0xHnYvJmSxIpHPzvi6RenQihN3IqC97NG/VkySMcaBBRn0yX9KK6idyUBrsk+LUng" +
+                  "+pML
+bzCHEEt90esaqRcILa7uY3YUJWolQUZNH3CcKggenWjiTsx0ULKxHRFnmo1bGUksiduSycCSjy2T0yb7Y6oGDBVLnPHUU0PUiqjzGqkV1dTijUdIcLN0oFQC7wIqlhSDKaa0Yj4qEBKCt9z97Ga4851tinFNNfWz+FuStiOEbSpTj359IoKrSTrtIGN1YU/F7BiP0hJTWMpRsd51XSbCGx+qX3G96eG1NacnxMInHJbPoc6/MN9hv/BssYsgbsdBp9HFsZO0E89sjAAtCLXl3nd2GLyYEKeSunR88qNdvvrLU6oKpoMClUY44xEBZCxxtSfZSMiPCwLgao8tmsyYVBKpAsFDnZfUeXXZ2jK32c5WFu7/0Q5R1DQLSi2IU8nwqODwmxEnL3NxfmJRCIjaSdBpk4yQUqB0Q+xiWAhvLJeH2LhKwHW5hXm0r+qiWSbsOsZYO//VeRe7KlcR8bpFr0h3c+lEE2VJUEmEUAJfG1TSJCtMXpO0I2zl2Lnfw5UWM21CpGpq6e+1yU8KpJ7Vafe6TI4meNeoxtHBBKQg67fAO7wP1JOSclSKua76BY5WWtK/2Q5ZW1FXjXdeTgzFxMyI2pxAaGL7Rh0nG1m4OFTnA7aywpYzW77gxS5J0AIB5p3XOSJctqouvjt/lmllD/Qqwq4xpZc9WfoSKddNfh1nrUibSSXRaRR0EuGcJ8piTF4TZRFCSWxRX+S2ddaESueJd1M6WtstJod5E3rUDlP7hgyppqmcBaphSTWpRVgH04K3uZx+FU0b68wDXsSNQCc6eOeFt+4ioXD5kZc/4HqD4yXX4XGBiFcIOE/wVW07F59wOH+wwr6uI/A8Qyw8X1xUaonUEhXroGLVJA8qh0o1tjTopGkttaVDykCV1yJuJyHpJJTjCqmaA05JP8XkFWFGWFPUl11Hywe0VnD5Qs94WPhvDQHC5dyw+KWeVUT8gz4dsXzc5A3nWN7b674/wiov+rqzLn/gNzeWvUAZKZSWwbsgonYSmrrwZU5VKNBZTD0qgXP76xA+4IPHTo2Y/y6HCOJ6pM/gEYjZQfZrpO91h7ted2zkgiZrpGz5PPDFHHM/lrTn4gHza2Behm/tAfAFJCzlpFcReP69tc+vuy4RIwQI1RzSvvhkxeJBW+Zbh8LFeq8PFy4I/DoYrzvkdQHG30FFh6vEe70/s4ZpVsE2P2ZJ0q86WctIWOs9X/POWkCumWf+Ewjnd2b7nGfypR8rkLnu+RqGXYX4Zbjnr1Vf0Fk2V38oUa7sYY0j9Yah0fzz1QS+sqHXTLb8jYhV762ac3kDy0jkGmT/XaTpTZB1BdbL1y5guy4enV/ndWXYN9Um15nPZdW+NMfctyqXNr7ck/VavK1S1WvivbVzno9fk7lZKnitRNraec/XfUObtnCtwcnrTNLCQYKl329qzhY06Lw9W0qirIFdvPZ04cI+VzgVF0xxTTzGijHrEHSdNliG65pvi6yV/nUn8VbC9Rr/YtUcy/bwOlj/rte1Es3CXuQVQJr8ZWP/Fr4vcTFgboIlhywsAbAw5HxMuEaal+zTqvlW73jFXyukLZx/P3N5zTm4wgJnIcLMFwAEa+BYPvJz/uMchxdj3lAbrsLN/N+rvshwvvYSQ/5/BeT5p31enUsAAAAASUVORK5CYII="";
+    const resImgs = {
+      insect: new Image(),
+      worm: new Image(),
+      tetra: new Image(),
+      fruit: new Image(),
+      pearl: new Image()
+    };
+    resImgs.insect.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAACkVBMVEUAAAIAAQMAAQIBAQIBAQMCAgMAAAACAgQDAwQBAgMAAAEFBQYEBAUDAwUBAgQAAAMHBwgBAQUFBQUFBAQMCwsPDg0SEQ9bWER+e1+Df2IzMScAAAAqKSGIhGaGg2Z3dVuIhWd5dl1hX0xtalUhIBuVkW+cmHayroqkoYGlooOxrYxta1ciIRuMiGiAfWCFgmW4s427tZCopoWdmnyVknejnoA2NSwgHxqGgmaBfWGSjm+wrIm3tZGlpYWmo4Kfm32koYRua1cZGBWDfmGIhGWcmHe3tJGrqoimpoWurIyinoCkoYOJhW0fHRgREA6BfWCTj26loYG5tZKwroyqqYisqoqenH+amHycmX4iIRwXFhM2Myk4NSoJCAh8d1uinXuyrYu4tZOopoiqqIqppoiin4Gem34zMiovLCVIRTclJCAYFxMlIxt/el6xq4e2sZGuq4yqp4iopYe0sY+vq4ulooSwrYxraFWLglrBuIPPw4DWyo/DvJO8t5W3so+vrIuqp4mppYanpIWal32gnYGXlHgYFxRmYUdRSzLJvn7Rx4rJv4ivqoanpYarp4admXyZlnqZlnuopIWYlHgjIh2NhVvKvnrCtnfMwoWRj3amooOkoYJ7eWMXFxQLCglKRjRlYUTGvITGu3/EunvUy4uLhmJCQjgxMSkeHhkUEw8oJRtOSzpHRTafl2yqoXG9tH/j2JWvp3ZBPzERDw0uKyE4NisICAlDQTMkIReAeli4rnbs4Z3KwYqFgWA+PDAhIBoQEA46OS45OC8SEAwxMCcKCglKRTCMhVzEuoLe05W0rH0oJh8ODQwlIxwzMigzMCMWFhMfHRU+OykoJx8mJB0ICAgVFBEkIx0tLCMcGxYJCQlmwKdmAAAAFHRSTlMAAAAAAAAAAAAAAAAAAAAAAAAAAEFv4aEAAAHSSURBVDjLY2AAA0YGLIAJwcQqT6QsTRUSNgm3UYzoPEbiVBItA5ZkZkE3HkMPKKBZWNnYiPEPOxubiCgHOwcLAXUcbGLiEpJS0tJs+FVySMvIyskrKCopq7Bx4lenKimhpq6hqaUtzYHPXh1dPX0DQyNjE1MzNnYGDG8zw8wzt7C0sraxtbN3cER2Izx0uLiYweY5Obu4url7eHp5+3Bj8wy3LysDBwsPm59/QGBQcEhoWHhEJBumC1nYoqJj2KTZpGPj4hMSk5KTUlLT0qV5sfmBjTUjMys7Jzcvv6CwqLiktKxcmgczdkFmMkhXVFZV19TW1Tc0NjW3tLax8aEr5Ida3t7R2dXd09vXP2HipMlTpNlxhB+XAIP01GnTZ1jNnNU3e85c3EHNwjZv/oKFixYvWbps+QouNl5c6hiY2VauWr1m7br1GzZuYpCW5mLHbeLmLVult23fsXPX7j179wlK4045+w8cZGM9dPjI0WPHT5w8dZqLGYc6bu4zZ9m4zgmdvyDNJnzx0mXcJrJducrFdu06242bXFzAWMKpjoGFgwsYSiIMXLeAeYaDFSU+0AAoXwFN4mIgElCv1CEVMOJgU2oWTIgRtxxVLUISRpUFANGpY6vrXtZ5AAAAAElFTkSuQmCC";
+    resImgs.worm.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAASCAMAAAAquK2IAAAAdVBMVEUAAAABAAABAQACAQEDAQEFAwIEAQEIAgEOBgUZDAoAAAAsEw+HNymiQDGoQjNxKyBTJByvRDNzKR8wEQ0cCAYTBgVXIxtAGxUlEA0iDww+GxWINyqyQjFRHBVZIBiQNimdPC2mQTGdPCx4LCAtEAwOBAMWBwUNtlXJAAAACHRSTlMAAAAAAAAAALfnUqEAAABmSURBVCjP3ZBHEsAwCAOxcRrpvffy/yfG/gE+JpqB08JIAvi3hLTCUdi9VwB+4PBQRKkEhVGcpIpzQKQHsrwoq5rDu03b9cM4zWzzy7rtx3mZ2LzcBPfj6VLZ/aBZAtm8oZlevqoXPjsDODosLXYAAAAASUVORK5CYII=";
+    resImgs.tetra.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAMAAADImI+JAAAA+VBMVEUAAAAAAAEAAgMAAgIAAwQAAQEAAQIAAQAAAwMABAcBBAcBAAADAQECAwYAAwUDAgQDAAAABAUAAgQAAAACAAAHP3MMZaMHGCcDAAABCBEHX6gIV4QAFBsAAgYAFyUAWIwAr/8Avv8AirwAe60APVQADxYDEiQBg+U9e7VfP0pZV2lYf6SHZX2cUFyYVmiaX3NWi7gvpdZWVGgKV4EBbcYaetVTPU5STXJRcK1Uc59Wga9Ve6VYeKFHdrMZlekyebsJaJoGXaUEVYwADBYAAAMAasAAp/8AgdAAsP8Ak+IAW5MAJDgBCA4FHzsGMmAIHjcMZ5oFChYBAAA7+VveAAAAE3RSTlMAAAAAAAAAAAAAAAAAAAAAAAAAZPGxjQAAAJ9JREFUKM9jYBi2gBFCMTETVMnCysDAxi7MwMLBxIpHGSeXMDcPj4iomLiEiDA3Ey5lrAySUtIywrJy8gqKSsoqqsI4DWRjUFPX0NTS1tHV0zcwNDJmwG0kr4mpmbmFpZW1ja2dvQNuLzM6OjkLu7i6uSt4eHp547aagc9HmJtfwtfPPyBQICgIbxgxsQFdKiwIYREKcDYhBja8qoY+AACikQ7vcg1ZTwAAAABJRU5ErkJggg==";
+    resImgs.fruit.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAMAAADW3miqAAABZVBMVEUBAQEAAAEAAAAAAQEAAQABAgECAwEBAAAAAAICBgMBAAEBAwIEAgQCAQICBQQCAgIBAgIHAwgCAQMEAgUDAQQBAQADDQYFDgYYQRYWLRNEkCxBlio2ji8VQhkVMRYQLRFPoTBOpzA2jSs2mzINKBAqFzBMH1cjNSQ+oS0wjC86ozIlayURCRNaNGYuFTQoFC5LIFckJCocWSMiYSMcVB4XCxtJJFUsFzQtFTQXChwnES5GHFAxDzoWDBkbCx9KKlVXLWQbCyAYCxxII1MvFjcUDBcPCBAXDRtcM2kvFjYvFTg8GkYsFzM0GzwmEiwSBxVJJVNCI0scDSFIIVQpETALBA4NBRA8HUVSJ18nES0QBhI8GkUuFDUdCyI/JEhCIkwQBxMgDSYyFjsbDCExGjkRBxRIJlNOJlkvFzc2Hj0YCxsVCRhPJ1sxFzkoEC8uFzZTKl44GkEeDSMsEjMUCBc0FjwrEjMUz1IkAAAAFnRSTlMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIcgM1gAAAYBJREFUOMutVGVXxDAQTKcthcJhx+Hu7nLo4e7ucMDhbr+fNldJ0sAnpq9pXzLZmW52S4gFhVDABn1TrQcI3Gl7IBzgDOBnXDbdndzHboQQhTgkDbI1xpBrAb4pwYvqxmL9SULak5rg9C9ANK6Jyh7BMUezwrJ03acrxBP1GTpJYc37H8lAh4HU/II0I6DuqRJTL9SKiktKy5AetIikJDSUV1RWVdfUgtoyJSlABurqGxqbmlsUI2AkmYsQWtvaOzq7unt6M6ETiZx1ZaGvfyA6ODQ8AmRzX8cVxehYbHxicmp6ZpatIZYSwtz8wuLS8srq2voGPB0IpM2t7Z3dvf2Dw6NjsS59Xzknp2fn8YvLq2iCPUk+Bci9vrm9u394fAqWmw8z/vzy+vb+8QleSuVCmUh8fYe985UXnbUczvMajTYPlyPep11fzrrBRfqlljVZO8By5mozy7BrAkJzIALQrlF5OSGi3Eaw6aVuBIIRlKNNzqaM/Dfg/HMikIE49w8KYx8TPzJ8AAAAAABJRU5ErkJggg==";
+    resImgs.pearl.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAMAAADXqc3KAAABJlBMVEUCAgIEBAQFBQUBAgIEAwIAAAAEBQUDAwMCAwMDBAQBAQIAAAAxMTGLj5WstL2ttL2Jj5dPUFHV3ubc6PPl7fTp8PXa6PbO3e9TVFYpKSnX3OLZ4+nr7/H19fT49vXy8u/R3uvI1eosKyqIiozd5Ove4+by9vn09PT19fX09vje4uPM2/KFiY+tr7TP09vV1tXn7O7s8fPm7O7V1dLCzeOnrrqwsbTQ1eHCwMHS0s/Y2djY2tjR0c3Bv8PF1u+qsLqDhYro8PbAxc2+u8LDwMLCv8K9u8HEzNfq+/+Ji44nKCvU3ejc4+TKztPEx87FyM/N0tXZ4uTd5OwtLC1OUVfW4PDk7fXg6Ozh6e3l8Pjc5vBWV1kuLzGIjpiutsKJj5gxMTIzpSDGAAAAC3RSTlMAAAAAAAAAAAAAAJEYpv8AAAC1SURBVCjPY2AYFICRiZmZiRFTnImbm4WFm5UNQz03Dy8fvwAPNyO6ekEhYRFRMXEJbiYU9aySUtIysnLyCopKrIwoGpRVVNXUNTS1tHVQtLCz6urpGxgaGhmbmLJyoEiYmVtYWlnb2NrZo0gwcTs4Ojm7uLq5e3iiGMXI6uXt4+vnHxAYFIxiOQMbd0hoWHhEZFQ0qnMZGDi5Y2Lj4hMSuTEChZEVFCTcWAKLkY2Liw2L+EAAAD8XFA9QP0g+AAAAAElFTkSuQmCC";
+
+    // Game state
+    let canvas, ctx;
+    let player = { x: 1250, y: 420, vx: 0, vy: 0, angle: 0, size: 1.0, mouthOpen: 0 };
+    let camera = { x: 0, y: 0 };
+    let resources = [];
+    let particles = [];
+    let bubbles = [];
+    let decor = { plants: [], rocks: [], logs: [] };
+    
+    let score = 0;
+    let collected = { insect: 0, worm: 0, tetra: 0, fruit: 0, pearl: 0 };
+    let timeLeft = GAME_DURATION;
+    let gameState = 'title'; // title, playing, paused, results
+    let lastTimestamp = 0;
+    let spawnTimer = 0;
+    let boostEnergy = 100;
+    let bestScore = 0;
+    let keys = {};
+    let timeStarted = 0;
+    let totalCollectedCount = 0;
+
+    // New: Predator & Spit
+    let predator = null;
+    let projectiles = [];
+    let spitAmmo = 0;
+    let lastEatenType = 'insect';
+    let predatorSpawned = false;
+
+    // Audio
+    let audioCtx = null;
+
+    function initAudio() {
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {}
+    }
+
+    function playCollectSound(type) {
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        const data = RESOURCE_TYPES[type];
+        let freq = 480 + (data.points * 3.2);
+
+        osc.type = (type === 'pearl' || type === 'tetra') ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+
+        filter.type = 'lowpass';
+        filter.frequency.value = (type === 'worm') ? 920 : 1650;
+
+        gain.gain.value = (type === 'pearl') ? 0.28 : 0.22;
+
+        const duration = (type === 'pearl') ? 0.72 : 0.48;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+        // subtle second layer for nicer sound
+        if (type === 'pearl' || type === 'fruit') {
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.value = freq * 1.49;
+          gain2.gain.value = 0.09;
+          osc2.connect(gain2);
+          gain2.connect(audioCtx.destination);
+          osc2.start(now);
+          gain2.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.15);
+          osc2.stop(now + duration + 0.3);
+        }
+
+        osc.stop(now + duration + 0.1);
+      } catch (e) {}
+    }
+
+    function playBoostSound() {
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const noise = audioCtx.createBufferSource();
+        const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.4, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 420;
+        filter.Q.value = 1.8;
+
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.07;
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        noise.start(now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      } catch (e) {}
+    }
+
+    // Input
+    function setupInput() {
+      window.addEventListener('keydown', (e) => {
+        keys[e.key] = true;
+        
+        if (gameState === 'title' && (e.key === ' ' || e.key.toLowerCase() === 'enter')) {
+          e.preventDefault();
+          startGame();
+        }
+        
+        if ((e.key.toLowerCase() === 'p' || e.key === 'Escape') && (gameState === 'playing' || gameState === 'paused')) {
+          e.preventDefault();
+          togglePause();
+        }
+        
+        if (e.key === ' ' && gameState === 'playing' && boostEnergy > 18) {
+          playBoostSound();
+        }
+
+        if ((e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'e') && gameState === 'playing') {
+          e.preventDefault();
+          trySpit();
+        }
+      });
+      
+      window.addEventListener('keyup', (e) => {
+        keys[e.key] = false;
+      });
+
+      // Click / tap to start from title
+      canvas.addEventListener('click', () => {
+        if (gameState === 'title') {
+          startGame();
+        } else if (gameState === 'results') {
+          restartGame();
+        } else if (gameState === 'paused') {
+          togglePause();
+        }
+      });
+
+      // Prevent space from scrolling
+      window.addEventListener('keydown', (e) => {
+        if (e.key === ' ' && gameState === 'playing') e.preventDefault();
+      });
+    }
+
+    // Decor (static world objects)
+    function initDecor() {
+      decor.plants = [];
+      decor.rocks = [];
+      decor.logs = [];
+
+      // Plants along the river bed and some mid-water
+      const plantPositions = [
+        180, 290, 410, 530, 680, 790, 920, 1050, 1190, 1340, 
+        1480, 1610, 1750, 1890, 2020, 2170, 2290, 2430
+      ];
+      
+      plantPositions.forEach((x, i) => {
+        const yBase = 710 + (i % 3 === 0 ? -40 : 0) + Math.sin(i) * 28;
+        const height = 68 + Math.random() * 55;
+        const blades = 4 + Math.floor(Math.random() * 3);
+        decor.plants.push({ x, y: yBase, height, blades, phase: i * 1.7 });
+      });
+
+      // Extra mid-water plants / roots
+      for (let i = 0; i < 7; i++) {
+        const x = 380 + i * 290 + Math.random() * 90;
+        decor.plants.push({ 
+          x, 
+          y: 190 + Math.random() * 160, 
+          height: 45 + Math.random() * 38, 
+          blades: 3, 
+          phase: i * 2.3 + 9,
+          hanging: true 
+        });
+      }
+
+      // Rocks
+      const rockData = [
+        {x: 340, y: 735, w: 58, h: 32}, {x: 520, y: 742, w: 44, h: 27},
+        {x: 760, y: 728, w: 72, h: 39}, {x: 980, y: 751, w: 39, h: 24},
+        {x: 1290, y: 719, w: 66, h: 35}, {x: 1510, y: 745, w: 51, h: 29},
+        {x: 1740, y: 732, w: 78, h: 41}, {x: 1980, y: 726, w: 47, h: 26},
+        {x: 2230, y: 748, w: 59, h: 33}, {x: 2410, y: 738, w: 38, h: 22}
+      ];
+      decor.rocks = rockData;
+
+      // Logs / fallen branches
+      decor.logs = [
+        {x: 610, y: 705, len: 140, rot: -0.18},
+        {x: 1420, y: 692, len: 175, rot: 0.09},
+        {x: 1990, y: 718, len: 96, rot: -0.32}
+      ];
+    }
+
+    function spawnResource(preferredType = null) {
+      if (resources.length >= RESOURCE_MAX) return;
+
+      let type = preferredType;
+      if (!type) {
+        // Weighted random
+        let total = 0;
+        for (const k of TYPE_KEYS) total += RESOURCE_TYPES[k].weight;
+        let r = Math.random() * total;
+        for (const k of TYPE_KEYS) {
+          r -= RESOURCE_TYPES[k].weight;
+          if (r <= 0) { type = k; break; }
+        }
+      }
+
+      const def = RESOURCE_TYPES[type];
+      let x = 110 + Math.random() * (WORLD_W - 220);
+      let y = 165 + Math.random() * (WORLD_H - 280);
+
+      // Bias certain types by depth
+      if (type === 'worm') {
+        y = WORLD_H - 68 - Math.random() * 95;
+      } else if (type === 'insect') {
+        y = 105 + Math.random() * 135;
+      } else if (type === 'fruit') {
+        y = 260 + Math.random() * 310;
+      } else if (type === 'pearl') {
+        y = 380 + Math.random() * 260;
+      }
+
+      // Occasionally cluster near decor
+      if (Math.random() < 0.55) {
+        const choice = Math.floor(Math.random() * decor.plants.length);
+        const p = decor.plants[choice];
+        x = p.x + (Math.random() - 0.5) * 120;
+        y = p.y - (Math.random() * 60 + 15);
+      }
+
+      resources.push({
+        x: Math.max(90, Math.min(WORLD_W - 90, x)),
+        y: Math.max(140, Math.min(WORLD_H - 70, y)),
+        type,
+        born: Date.now()
+      });
+    }
+
+    function createParticles(x, y, type, count = 10) {
+      const def = RESOURCE_TYPES[type];
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 / count) * i + Math.random() * 0.9;
+        const speed = 1.1 + Math.random() * 2.3;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed - (type === 'insect' ? 0.6 : 0),
+          life: 18 + Math.random() * 14,
+          maxLife: 32,
+          color: def.color,
+          size: (type === 'pearl' || type === 'fruit') ? 2.8 : 1.9,
+          type: 'spark'
+        });
+      }
+      
+      // extra bubbles on collect
+      for (let i = 0; i < 4; i++) {
+        bubbles.push({
+          x: x + (Math.random() - 0.5) * 18,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: -1.4 - Math.random() * 0.9,
+          life: 26 + Math.random() * 19,
+          size: 1.6 + Math.random() * 1.8
+        });
+      }
+    }
+
+    function spawnAmbientBubbles() {
+      // Spawn a few rising bubbles from riverbed occasionally
+      if (Math.random() < 0.75) {
+        const camLeft = camera.x - 40;
+        const camRight = camera.x + W + 40;
+        const x = camLeft + Math.random() * (camRight - camLeft);
+        bubbles.push({
+          x,
+          y: WORLD_H - 35 - Math.random() * 60,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -0.85 - Math.random() * 0.55,
+          life: 48 + Math.random() * 55,
+          size: 1.9 + Math.random() * 2.4
+        });
+      }
+    }
+
+    function updateCamera() {
+      const targetX = player.x - W * 0.5;
+      const targetY = player.y - H * 0.48;
+
+      camera.x += (targetX - camera.x) * 0.14;
+      camera.y += (targetY - camera.y) * 0.14;
+
+      // Clamp camera so we never see outside the world
+      camera.x = Math.max(0, Math.min(WORLD_W - W, camera.x));
+      camera.y = Math.max(0, Math.min(WORLD_H - H, camera.y));
+    }
+
+    function updatePlayer(dt) {
+      const thrust = 0.42;
+      let ax = 0, ay = 0;
+
+      // Keyboard thrust
+      const left  = keys['ArrowLeft']  || keys['a'] || keys['A'];
+      const right = keys['ArrowRight'] || keys['d'] || keys['D'];
+      const up    = keys['ArrowUp']    || keys['w'] || keys['W'];
+      const down  = keys['ArrowDown']  || keys['s'] || keys['S'];
+
+      if (left)  ax -= thrust;
+      if (right) ax += thrust;
+      if (up)    ay -= thrust;
+      if (down)  ay += thrust;
+
+      const boosting = (keys[' '] || keys['Shift'] || keys['ShiftLeft']) && boostEnergy > 12;
+
+      let tx = ax;
+      let ty = ay;
+
+      if (boosting) {
+        tx *= 1.85;
+        ty *= 1.85;
+        boostEnergy = Math.max(0, boostEnergy - 1.35 * (dt / 16.6));
+      } else {
+        boostEnergy = Math.min(100, boostEnergy + 0.55 * (dt / 16.6));
+      }
+
+      player.vx += tx;
+      player.vy += ty;
+
+      // Gentle river current (pushes downstream)
+      player.vx += 0.105;
+
+      // Speed limit
+      const currentSpeed = Math.hypot(player.vx, player.vy);
+      const maxSpeed = boosting ? 8.2 : 5.1;
+      if (currentSpeed > maxSpeed) {
+        const s = maxSpeed / currentSpeed;
+        player.vx *= s;
+        player.vy *= s;
+      }
+
+      // Water friction
+      const fric = boosting ? 0.975 : 0.964;
+      player.vx *= fric;
+      player.vy *= fric;
+
+      // Move
+      player.x += player.vx;
+      player.y += player.vy;
+
+      // World bounds + soft wall
+      const margin = 68;
+      if (player.x < margin) { player.x = margin; player.vx *= -0.3; }
+      if (player.x > WORLD_W - margin) { player.x = WORLD_W - margin; player.vx *= -0.3; }
+      if (player.y < 135) { player.y = 135; player.vy *= -0.4; }
+      if (player.y > WORLD_H - 68) { player.y = WORLD_H - 68; player.vy *= -0.35; }
+
+      // Face movement direction
+      const speed = Math.hypot(player.vx, player.vy);
+      if (speed > 0.6) {
+        const targetAngle = Math.atan2(player.vy, player.vx);
+        player.angle = player.angle * 0.72 + targetAngle * 0.28;
+      }
+
+      // Mouth animation decay
+      if (player.mouthOpen > 0) player.mouthOpen -= 0.8;
+    }
+
+    function updateResources() {
+      // Check collisions
+      for (let i = resources.length - 1; i >= 0; i--) {
+        const r = resources[i];
+        const dx = r.x - player.x;
+        const dy = r.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        const collectDist = 29 * player.size + RESOURCE_TYPES[r.type].radius;
+
+        if (dist < collectDist) {
+          collectResource(i);
+        }
+      }
+    }
+
+    function collectResource(index) {
+      const r = resources[index];
+      const def = RESOURCE_TYPES[r.type];
+      
+      score += def.points;
+      collected[r.type] = (collected[r.type] || 0) + 1;
+      totalCollectedCount++;
+
+      // Spit ammo from eating
+      spitAmmo = Math.min(MAX_SPIT, spitAmmo + 1);
+      lastEatenType = r.type;
+
+      // Visual feedback
+      createParticles(r.x, r.y, r.type, (r.type === 'pearl' ? 15 : 9));
+      
+      // Small mouth open
+      player.mouthOpen = 7;
+      player.size = Math.min(1.18, player.size + 0.0035);
+
+      playCollectSound(r.type);
+
+      // Remove
+      resources.splice(index, 1);
+
+      // Spawn a new one soon to keep the river alive
+      setTimeout(() => {
+        if (gameState === 'playing' && resources.length < RESOURCE_MAX - 3) {
+          spawnResource();
+        }
+      }, 420);
+    }
+
+    function updateParticles() {
+      // Sparks / collect particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.vy += 0.03; // slight gravity
+        p.life -= 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Bubbles
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vx *= 0.985;
+        b.vy *= 0.993;
+        b.life -= 1;
+        if (b.life <= 0 || b.y < 70) bubbles.splice(i, 1);
+      }
+    }
+
+    function updateSpawning(dt) {
+      spawnTimer += dt;
+      
+      const wantToSpawn = spawnTimer > 1350 && resources.length < RESOURCE_MAX - 1;
+      
+      if (wantToSpawn) {
+        spawnTimer = 80 + Math.random() * 260;
+        
+        // Spawn 1 or sometimes 2
+        spawnResource();
+        if (Math.random() < 0.28 && resources.length < RESOURCE_MAX - 2) {
+          setTimeout(() => {
+            if (gameState === 'playing') spawnResource();
+          }, 190);
+        }
+      }
+    }
+
+    function updateGame(dt) {
+      if (gameState !== 'playing') return;
+
+      updatePlayer(dt);
+      updateCamera();
+      updateResources();
+      updateParticles();
+      updateSpawning(dt);
+
+      // Time
+      const now = Date.now();
+      const elapsed = (now - timeStarted) / 1000;
+      timeLeft = Math.max(0, GAME_DURATION - elapsed);
+
+      // Ambient bubbles
+      if (Math.random() < 0.42) spawnAmbientBubbles();
+
+      // End condition
+      if (timeLeft <= 0) {
+        endGame();
+      }
+
+      // Occasionally spawn a rare pearl if none exist
+      const hasPearl = resources.some(r => r.type === 'pearl');
+      if (!hasPearl && Math.random() < 0.004 && resources.length < RESOURCE_MAX - 1) {
+        spawnResource('pearl');
+      }
+
+      // Predator spawns once around the 50-second mark to create tension
+      if (!predator && !predatorSpawned && timeLeft < 130 && timeLeft > 25) {
+        predatorSpawned = true;
+        spawnPredator();
+      }
+
+      if (predator) updatePredator(dt);
+      updateProjectiles();
+
+      // Bite / escape check
+      if (predator) checkPredatorBite();
+    }
+
+    // ==================== NEW: PREDATOR & SPIT FUNCTIONS ====================
+
+    function spawnPredator() {
+      if (predator) return;
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 480 + Math.random() * 220;
+      predator = {
+        x: player.x + Math.cos(ang) * dist,
+        y: player.y + Math.sin(ang) * dist,
+        vx: 0,
+        vy: 0,
+        angle: ang + Math.PI * (0.7 + Math.random() * 0.6),
+        stunUntil: 0,
+        biteCooldownUntil: 0
+      };
+    }
+
+    function updatePredator(dt) {
+      if (!predator) return;
+      const now = Date.now();
+      const isStunned = now < (predator.stunUntil || 0);
+      const dx = player.x - predator.x;
+      const dy = player.y - predator.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const targetAng = Math.atan2(dy, dx);
+
+      let speed = 1.55;
+      let targetAngFinal = predator.angle;
+
+      if (isStunned) {
+        speed = 0.48;
+        // Flee from player
+        const flee = targetAng + Math.PI + (Math.random() - 0.5) * 0.9;
+        targetAngFinal = flee;
+        predator.vx = Math.cos(flee) * speed * 1.7;
+        predator.vy = Math.sin(flee) * speed * 1.7;
+      } else if (dist < 385 && now > (predator.biteCooldownUntil || 0)) {
+        // Aggressive chase - player must boost or spit!
+        speed = 3.9;
+        targetAngFinal = targetAng;
+        predator.vx = Math.cos(targetAng) * speed;
+        predator.vy = Math.sin(targetAng) * speed;
+      } else {
+        // Patrol / wander
+        const wander = Math.sin(now * 0.0007 + predator.x * 0.0009) * 1.1;
+        targetAngFinal = predator.angle * 0.85 + (targetAng + wander * 0.6) * 0.15;
+        predator.vx = Math.cos(targetAngFinal) * speed;
+        predator.vy = Math.sin(targetAngFinal) * speed;
+      }
+
+      predator.x += predator.vx;
+      predator.y += predator.vy;
+      predator.angle = targetAngFinal * 0.6 + predator.angle * 0.4;
+
+      // Light friction + world clamp
+      predator.vx *= 0.965;
+      predator.vy *= 0.965;
+
+      const m = 75;
+      if (predator.x < m) { predator.x = m; predator.vx *= -0.6; }
+      if (predator.x > WORLD_W - m) { predator.x = WORLD_W - m; predator.vx *= -0.6; }
+      if (predator.y < 130) { predator.y = 130; predator.vy *= -0.5; }
+      if (predator.y > WORLD_H - m) { predator.y = WORLD_H - m; predator.vy *= -0.5; }
+    }
+
+    function updateProjectiles() {
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.995;
+        p.vy *= 0.995;
+        p.life -= 1;
+
+        if (p.life <= 0) {
+          projectiles.splice(i, 1);
+          continue;
+        }
+
+        // Hit predator?
+        if (predator) {
+          const d = Math.hypot(p.x - predator.x, p.y - predator.y);
+          if (d < 25) {
+            hitPredatorWithSpit(p);
+            projectiles.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    function trySpit() {
+      if (spitAmmo <= 0 || gameState !== 'playing') return;
+      spitAmmo--;
+
+      const speed = 7.6;
+      const offset = 24 * player.size;
+      const px = player.x + Math.cos(player.angle) * offset;
+      const py = player.y + Math.sin(player.angle) * offset;
+
+      const spread = (Math.random() - 0.5) * 0.22;
+      const ang = player.angle + spread;
+
+      projectiles.push({
+        x: px,
+        y: py,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        life: 40,
+        color: (RESOURCE_TYPES[lastEatenType] && RESOURCE_TYPES[lastEatenType].color) || '#f1d48a'
+      });
+
+      // Feedback
+      player.mouthOpen = 10;
+      // Small recoil
+      player.vx -= Math.cos(player.angle) * 1.1;
+      player.vy -= Math.sin(player.angle) * 1.1;
+
+      playSpitSound();
+    }
+
+    function checkPredatorBite() {
+      if (!predator) return;
+      const now = Date.now();
+      const d = Math.hypot(predator.x - player.x, predator.y - player.y);
+      if (d < 31 && now > (predator.biteCooldownUntil || 0)) {
+        predator.biteCooldownUntil = now + 2600;
+
+        // Knockback the player (use boost to escape next time!)
+        const kb = Math.atan2(player.y - predator.y, player.x - predator.x);
+        player.vx = Math.cos(kb) * 8.2;
+        player.vy = Math.sin(kb) * 8.2;
+
+        score = Math.max(0, score - 27);
+        player.size = Math.max(0.9, player.size - 0.04);
+        player.mouthOpen = 13;
+
+        createParticles((player.x + predator.x) * 0.5, (player.y + predator.y) * 0.5, 'worm', 14);
+
+        // Optional low chomp sound
+        if (audioCtx) {
+          try {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.value = 92;
+            g.gain.value = 0.18;
+            const t = audioCtx.currentTime;
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            o.stop(t + 0.4);
+          } catch (e) {}
+        }
+      }
+    }
+
+    function hitPredatorWithSpit(p) {
+      if (!predator) return;
+      const now = Date.now();
+      predator.stunUntil = now + 5300; // ~5.3s disable window - use it!
+      predator.vx *= 0.15;
+      predator.vy *= 0.15;
+
+      // Satisfying impact
+      createParticles(predator.x, predator.y, 'pearl', 16);
+      // extra red "damage" particles
+      for (let k = 0; k < 7; k++) {
+        particles.push({
+          x: predator.x + (Math.random() - 0.5) * 18,
+          y: predator.y + (Math.random() - 0.5) * 18,
+          vx: (Math.random() - 0.5) * 2.8,
+          vy: (Math.random() - 0.5) * 2.8 - 0.4,
+          life: 22,
+          maxLife: 22,
+          color: '#b84e4e',
+          size: 2.4
+        });
+      }
+
+      score += 14; // small reward for good timing
+    }
+
+    function playSpitSound() {
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const noise = audioCtx.createBufferSource();
+        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.22, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        noise.buffer = buf;
+
+        osc.type = 'triangle';
+        osc.frequency.value = 520 + Math.random() * 80;
+
+        const f = audioCtx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 780;
+        f.Q.value = 2.4;
+
+        gain.gain.value = 0.19;
+
+        const g2 = audioCtx.createGain();
+        g2.gain.value = 0.06;
+
+        osc.connect(f);
+        f.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        noise.connect(g2);
+        g2.connect(audioCtx.destination);
+
+        osc.start(now);
+        noise.start(now);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.28);
+        g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.stop(now + 0.32);
+      } catch (e) {}
+    }
+
+    // Arapaima - the big predatory fish you must outsmart or escape
+    function drawArapaima(sx, sy, angle, stunned) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(angle);
+      const dw = 90, dh = 36;
+      ctx.drawImage(arapaimaImg, -dw/2, -dh/2, dw, dh);
+      // keep original stunned cue (smallest change, reuses existing overlay code)
+      if (stunned) {
+        const t = Date.now();
+        ctx.strokeStyle = 'rgba(245, 245, 200, 0.6)';
+        ctx.lineWidth = 1.5;
+        const st = t * 0.012;
+        for (let i = 0; i < 2; i++) {
+          ctx.beginPath();
+          ctx.arc(6 + i * 5, -12 - Math.sin(st + i) * 2, 3.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawProjectiles() {
+      for (const p of projectiles) {
+        const alpha = Math.min(1, p.life / 18);
+        const sx = p.x - camera.x;
+        const sy = p.y - camera.y;
+
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 4.5, 3.2, Math.atan2(p.vy, p.vx), 0, Math.PI * 2);
+        ctx.fill();
+
+        // small highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(sx - 1.5, sy - 2, 2, 1.5);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ==================== DRAWING ====================
+
+    function drawBackground() {
+      // Deep water gradient
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#0b2e52');
+      g.addColorStop(0.28, '#0e3a5f');
+      g.addColorStop(0.72, '#07253f');
+      g.addColorStop(1, '#041a2e');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Very distant haze (depth)
+      ctx.fillStyle = 'rgba(4, 26, 46, 0.55)';
+      ctx.fillRect(0, H * 0.62, W, H * 0.45);
+    }
+
+    function drawCaustics() {
+      const t = Date.now() * 0.0009;
+      ctx.strokeStyle = 'rgba(180, 210, 255, 0.08)';
+      ctx.lineWidth = 26;
+
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        const yOff = 70 + i * 93 + Math.sin(t * 0.7 + i) * 14;
+        
+        ctx.moveTo(-20, yOff);
+        
+        for (let x = 0; x < W + 60; x += 38) {
+          const wave = Math.sin((x * 0.011) + t * (0.9 + i * 0.1) + i * 1.6) * (13 + i * 1.5);
+          ctx.lineTo(x, yOff + wave + Math.sin(t * 1.4 + x * 0.003) * 7);
+        }
+        ctx.stroke();
+      }
+
+      // Second pass - brighter thinner lines
+      ctx.strokeStyle = 'rgba(200, 225, 255, 0.055)';
+      ctx.lineWidth = 9;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        const yOff = 110 + i * 105 + Math.cos(t * 0.6 + i * 2) * 11;
+        ctx.moveTo(0, yOff);
+        for (let x = 0; x < W + 40; x += 29) {
+          const wave = Math.sin((x * 0.014) + t * 1.15 + i) * (8 + i);
+          ctx.lineTo(x, yOff + wave);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function drawDecor() {
+      const cx = camera.x;
+      const cy = camera.y;
+
+      // Draw logs first (bottom layer)
+      ctx.strokeStyle = '#3f2a1f';
+      ctx.lineWidth = 19;
+      ctx.lineCap = 'round';
+
+      for (const log of decor.logs) {
+        const sx = log.x - cx;
+        const sy = log.y - cy;
+        if (sx < -90 || sx > W + 90) continue;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(log.rot);
+        
+        // log body
+        ctx.strokeStyle = '#3f2a1f';
+        ctx.beginPath();
+        ctx.moveTo(-log.len / 2, 0);
+        ctx.lineTo(log.len / 2, 0);
+        ctx.stroke();
+
+        // highlight
+        ctx.strokeStyle = '#55493a';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(-log.len / 2 + 8, -5);
+        ctx.lineTo(log.len / 2 - 14, -4);
+        ctx.stroke();
+        
+        ctx.restore();
+      }
+
+      // Rocks
+      for (const rock of decor.rocks) {
+        const sx = rock.x - cx;
+        const sy = rock.y - cy;
+        if (sx < -80 || sx > W + 80) continue;
+
+        ctx.fillStyle = '#2f3a42';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, rock.w, rock.h, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#3a474f';
+        ctx.beginPath();
+        ctx.ellipse(sx - 4, sy - 6, rock.w * 0.6, rock.h * 0.55, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Plants (very important for the feel)
+      for (const plant of decor.plants) {
+        const sx = plant.x - cx;
+        const sy = plant.y - cy;
+        if (sx < -60 || sx > W + 60) continue;
+
+        const t = Date.now() * 0.0011;
+        const isHanging = plant.hanging;
+
+        ctx.strokeStyle = isHanging ? '#1f4733' : '#1f5a3a';
+        ctx.lineWidth = isHanging ? 2.1 : 2.6;
+        ctx.lineCap = 'round';
+
+        const bladeCount = plant.blades || 5;
+        const h = plant.height;
+
+        for (let b = 0; b < bladeCount; b++) {
+          const offsetX = (b - (bladeCount - 1) / 2) * 3.6;
+          ctx.beginPath();
+          
+          let startY = sy;
+          if (isHanging) startY = sy - 12;
+
+          ctx.moveTo(sx + offsetX, startY);
+
+          const segments = isHanging ? 7 : 9;
+          for (let s = 1; s <= segments; s++) {
+            const progress = s / segments;
+            const swayAmp = (isHanging ? 6.5 : 5.2) * progress * progress;
+            const sway = Math.sin(t * 1.35 + plant.phase + b * 1.3 + s * 0.6) * swayAmp;
+            
+            const yy = isHanging 
+              ? startY + (h * progress) 
+              : startY - (h * progress);
+            
+            ctx.lineTo(sx + offsetX + sway * (isHanging ? 0.6 : 1), yy);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawResource(r) {
+      const sx = Math.floor(r.x - camera.x);
+      const sy = Math.floor(r.y - camera.y);
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      const img = resImgs[r.type];
+      if (img) {
+        // scales chosen to approx original visual sizes (gameplay radii/collectDist unchanged)
+        let dw = 18, dh = 18;
+        if (r.type === 'worm') { dw=26; dh=10; }
+        else if (r.type === 'tetra') { dw=20; dh=10; }
+        else if (r.type === 'fruit') { dw=22; dh=22; }
+        else if (r.type === 'pearl') { dw=13; dh=13; }
+        ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
+      }
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const sx = Math.floor(player.x - camera.x);
+      const sy = Math.floor(player.y - camera.y);
+      const t = Date.now();
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(player.angle);
+      const speed = Math.hypot(player.vx, player.vy);
+      const s = player.size || 1;
+      // frame selection uses time+speed for lively tail wag animation (replaces procedural wag)
+      const frame = Math.floor( ((Math.sin(t * 0.009 + speed * 0.25) + 1) * 1.5) ) % 3;
+      const frameW = 80, frameH = 32;
+      const sxFrame = frame * frameW;
+      const dw = 72 * s, dh = 29 * s;
+      const dx = -42 * s, dy = -14.5 * s; // scale by player.size so growth (collect) / shrink (bite) is visually reflected; pivot keeps rotation natural
+      ctx.drawImage(playerSheet, sxFrame, 0, frameW, frameH, dx, dy, dw, dh);
+      // mouthOpen still drives gameplay (eat/spit recoil) + decay but no visual mouth variant on sprite sheet (tradeoff accepted; no extra generated frames); size scaling above covers the main visual coupling
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      // Collection sparks
+      for (const p of particles) {
+        const alpha = p.life / p.maxLife;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.fillRect(p.x - camera.x - p.size / 2, p.y - camera.y - p.size / 2, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // Bubbles
+      ctx.strokeStyle = 'rgba(210, 235, 255, 0.65)';
+      for (const b of bubbles) {
+        const alpha = Math.min(1, b.life / 26);
+        const sx = b.x - camera.x;
+        const sy = b.y - camera.y;
+        
+        ctx.globalAlpha = alpha * 0.75;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, b.size, 0, Math.PI * 2);
+        ctx.stroke();
+        
+        // small inner highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fillRect(sx - b.size * 0.3, sy - b.size * 0.45, b.size * 0.45, 1.2);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawHUD() {
+      // Top left: score + time
+      ctx.fillStyle = 'rgba(6, 32, 51, 0.7)';
+      ctx.fillRect(18, 16, 178, 52);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(18, 16, 178, 52);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 11px Inter, system-ui';
+      ctx.fillText('SCORE', 28, 32);
+      
+      ctx.font = '700 26px Inter, system-ui';
+      ctx.fillStyle = '#f1e9d5';
+      ctx.fillText(score.toString().padStart(3, '0'), 28, 55);
+
+      // Time
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = Math.floor(timeLeft % 60);
+      const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+      ctx.font = '600 11px Inter, system-ui';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('TIME LEFT', 118, 32);
+      
+      ctx.font = '700 22px Inter, system-ui';
+      ctx.fillStyle = timeLeft < 25 ? '#fda4af' : '#bae6fd';
+      ctx.fillText(timeStr, 118, 54);
+
+      // Boost energy bar (top right)
+      const barW = 108;
+      const barX = W - 18 - barW;
+      ctx.fillStyle = 'rgba(6, 32, 51, 0.7)';
+      ctx.fillRect(barX - 10, 16, barW + 20, 28);
+      
+      ctx.fillStyle = '#1e3a5f';
+      ctx.fillRect(barX, 26, barW, 8);
+      
+      const energyPct = boostEnergy / 100;
+      ctx.fillStyle = energyPct > 0.3 ? '#67e8f9' : '#f9a8d4';
+      ctx.fillRect(barX, 26, barW * energyPct, 8);
+
+      ctx.font = '500 10px Inter, system-ui';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('BOOST', barX, 23);
+
+      // Bottom resource counters
+      const y = H - 46;
+      const startX = 24;
+      const pillW = 78;
+      
+      let xPos = startX;
+      const entries = [
+        ['insect', '🪰'], ['worm', '🪱'], ['tetra', '🐟'], ['fruit', '🍇'], ['pearl', '✧']
+      ];
+
+      ctx.font = '500 10px Inter, system-ui';
+      
+      for (const [key, emoji] of entries) {
+        const count = collected[key] || 0;
+        const def = RESOURCE_TYPES[key];
+        
+        // pill background
+        ctx.fillStyle = 'rgba(15, 42, 70, 0.85)';
+        roundRectPath(ctx, xPos, y, pillW, 30, 999);
+        ctx.fill();
+        
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        roundRectPath(ctx, xPos, y, pillW, 30, 999);
+        ctx.fill();
+        
+        // color dot
+        ctx.fillStyle = def.color;
+        ctx.beginPath();
+        ctx.arc(xPos + 15, y + 15, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // label + count
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(count.toString(), xPos + 28, y + 19);
+        
+        ctx.fillStyle = '#64748b';
+        ctx.fillText(def.name.split(' ')[0], xPos + 28, y + 9);
+        
+        xPos += pillW + 7;
+      }
+
+      // Spit ammo indicator (next to resources)
+      const spitBaseX = xPos + 8;
+      const spitY = y + 8;
+      ctx.font = '500 9px Inter, system-ui';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('SPIT', spitBaseX, spitY - 2);
+
+      for (let i = 0; i < MAX_SPIT; i++) {
+        const filled = i < spitAmmo;
+        ctx.fillStyle = filled ? '#f87171' : '#1f2a36';
+        ctx.beginPath();
+        ctx.arc(spitBaseX + 8 + i * 13, spitY + 11, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        if (filled) {
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath();
+          ctx.arc(spitBaseX + 7 + i * 13, spitY + 10, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawTitleScreen() {
+      // Dark overlay
+      ctx.fillStyle = 'rgba(5, 27, 46, 0.78)';
+      ctx.fillRect(0, 0, W, H);
+
+      // Big title
+      ctx.fillStyle = '#f1e9d5';
+      ctx.font = '700 62px Space Grotesk, Inter, system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('REDTAIL', W / 2, 198);
+      
+      ctx.font = '700 47px Space Grotesk, Inter, system-ui';
+      ctx.fillStyle = '#c2410f';
+      ctx.fillText('FORAGER', W / 2, 252);
+
+      ctx.textAlign = 'left';
+
+      // Subtitle
+      ctx.font = '500 15px Inter, system-ui';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText("ION'S FAVOURITE ANIMAL", W / 2 - 138, 288);
+
+      // Small swimming preview catfish
+      const previewX = W / 2;
+      const previewY = 370;
+      
+      ctx.save();
+      ctx.translate(Math.floor(previewX), Math.floor(previewY));
+      ctx.scale(1.8, 1.8);
+      // Use pixel art sprite (frame cycle for subtle swim in title)
+      const prevFrame = Math.floor((Date.now() * 0.006) % 3);
+      ctx.drawImage(playerSheet, prevFrame * 80, 0, 80, 32, -40, -14, 80, 29);
+      ctx.restore();
+
+      // Instructions
+      ctx.font = '400 13px Inter, system-ui';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.fillText('Swim through the Amazon tributary and collect resources', W / 2, 470);
+      ctx.fillText('WASD/Arrows • SPACE to boost • F/E to spit at the Arapaima', W / 2, 490);
+
+      // Start prompt
+      ctx.font = '600 14px Inter, system-ui';
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillText('PRESS ANY KEY OR CLICK TO BEGIN', W / 2, 545);
+
+      ctx.textAlign = 'left';
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      if (gameState === 'title') {
+        drawBackground();
+        drawCaustics();
+        drawDecor();
+        
+        // A few decorative resources on title
+        const demoResources = [
+          {x: 620, y: 310, type: 'insect'}, {x: 780, y: 480, type: 'worm'},
+          {x: 310, y: 390, type: 'tetra'}, {x: 880, y: 260, type: 'fruit'},
+          {x: 470, y: 520, type: 'pearl'}
+        ];
+        for (const r of demoResources) {
+          drawResource(r);
+        }
+        
+        // drawPlayer() removed from title branch (was projecting world player pos under dark overlay as unintended ghost/underdraw; drawTitleScreen() now provides the clean animated pixel-art preview catfish)
+        drawTitleScreen();
+        return;
+      }
+
+      // Normal gameplay draw
+      drawBackground();
+      drawCaustics();
+      drawDecor();
+
+      // Resources
+      for (const r of resources) {
+        const sx = r.x - camera.x;
+        const sy = r.y - camera.y;
+        if (sx > -40 && sx < W + 40 && sy > -40 && sy < H + 40) {
+          drawResource(r);
+        }
+      }
+
+      // Predator (behind player for depth)
+      if (predator) {
+        const sx = Math.floor(predator.x - camera.x);
+        const sy = Math.floor(predator.y - camera.y);
+        if (sx > -90 && sx < W + 90 && sy > -90 && sy < H + 90) {
+          const stunned = Date.now() < (predator.stunUntil || 0);
+          drawArapaima(sx, sy, predator.angle, stunned);
+        }
+      }
+
+      drawPlayer();
+
+      drawProjectiles();
+      drawParticles();
+      drawHUD();
+
+      // Pause overlay
+      if (gameState === 'paused') {
+        ctx.fillStyle = 'rgba(5, 27, 46, 0.65)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.font = '700 42px Space Grotesk, Inter, system-ui';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.fillText('PAUSED', W / 2, H / 2 - 10);
+        ctx.font = '400 15px Inter, system-ui';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('Press P or click to resume', W / 2, H / 2 + 26);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    function gameLoop(timestamp = 0) {
+      const dt = timestamp - lastTimestamp || 16;
+      lastTimestamp = timestamp;
+
+      if (gameState === 'playing') {
+        updateGame(dt);
+      }
+
+      draw();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== GAME FLOW ====================
+
+    function startGame() {
+      // Reset everything
+      player.x = 1250;
+      player.y = 420;
+      player.vx = 1.2;
+      player.vy = 0.3;
+      player.angle = 0.2;
+      player.size = 1.0;
+      player.mouthOpen = 0;
+
+      resources = [];
+      particles = [];
+      bubbles = [];
+      score = 0;
+      collected = { insect: 0, worm: 0, tetra: 0, fruit: 0, pearl: 0 };
+      timeLeft = GAME_DURATION;
+      boostEnergy = 100;
+      totalCollectedCount = 0;
+      spawnTimer = 0;
+      spitAmmo = 0;
+      lastEatenType = 'insect';
+      predator = null;
+      projectiles = [];
+      predatorSpawned = false;
+      camera.x = player.x - W / 2;
+      camera.y = player.y - H / 2 + 30;
+
+      // Seed the river with resources
+      for (let i = 0; i < 19; i++) {
+        spawnResource();
+      }
+      // Guarantee a couple nice ones
+      spawnResource('pearl');
+      spawnResource('fruit');
+
+      // Add some extra ambient bubbles
+      for (let i = 0; i < 18; i++) {
+        bubbles.push({
+          x: 200 + Math.random() * (WORLD_W - 400),
+          y: 160 + Math.random() * (WORLD_H - 280),
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: -0.7 - Math.random() * 0.6,
+          life: 40 + Math.random() * 70,
+          size: 1.6 + Math.random() * 2.1
+        });
+      }
+
+      timeStarted = Date.now();
+      gameState = 'playing';
+
+      // Hide any modals
+      document.getElementById('results-modal').classList.add('hidden');
+    }
+
+    function endGame() {
+      gameState = 'results';
+
+      // Update best
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('redtail_best', bestScore);
+      }
+
+      // Show modal
+      const modal = document.getElementById('results-modal');
+      modal.classList.remove('hidden');
+
+      // Fill score
+      document.getElementById('final-score').textContent = score;
+
+      // Breakdown
+      const container = document.getElementById('results-breakdown');
+      container.innerHTML = '';
+
+      const order = ['insect', 'worm', 'tetra', 'fruit', 'pearl'];
+      
+      order.forEach(key => {
+        const count = collected[key] || 0;
+        if (count === 0) return;
+        
+        const def = RESOURCE_TYPES[key];
+        const pts = count * def.points;
+        
+        const row = document.createElement('div');
+        row.className = 'flex justify-between items-center py-0.5 px-1 text-sm';
+        row.innerHTML = `
+          <div class="flex items-center gap-x-3">
+            <div class="w-2.5 h-2.5 rounded-full" style="background: ${def.color}"></div>
+            <div class="text-slate-300">${def.name} <span class="text-slate-500">×${count}</span></div>
+          </div>
+          <div class="font-medium tabular-nums text-slate-200">${pts}</div>
+        `;
+        container.appendChild(row);
+      });
+
+      if (totalCollectedCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-sm text-slate-400 py-1';
+        empty.textContent = 'The river was quiet today...';
+        container.appendChild(empty);
+      }
+
+      // Personal best
+      document.getElementById('personal-best').textContent = bestScore;
+    }
+
+    function restartGame() {
+      document.getElementById('results-modal').classList.add('hidden');
+      startGame();
+    }
+
+    function togglePause() {
+      if (gameState === 'playing') {
+        gameState = 'paused';
+        document.getElementById('pause-label').textContent = 'RESUME';
+      } else if (gameState === 'paused') {
+        gameState = 'playing';
+        timeStarted = Date.now() - (GAME_DURATION - timeLeft) * 1000; // preserve remaining time
+        document.getElementById('pause-label').textContent = 'PAUSE';
+      }
+    }
+
+    function shareScore() {
+      const text = `I just foraged as Ion the Redtail Catfish and scored ${score} points in Redtail Forager! 🐟`;
+      
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          const orig = event.target.textContent;
+          event.target.textContent = 'COPIED!';
+          setTimeout(() => {
+            if (event.target) event.target.textContent = orig;
+          }, 1400);
+        }).catch(() => fallbackShare(text));
+      } else {
+        fallbackShare(text);
+      }
+    }
+
+    function fallbackShare(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      alert('Score copied to clipboard! ' + text);
+    }
+
+    function loadBestScore() {
+      const saved = localStorage.getItem('redtail_best');
+      if (saved) bestScore = parseInt(saved, 10) || 0;
+    }
+
+    // Cross-browser rounded rect (some older browsers lack ctx.roundRect)
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function init() {
+      canvas = document.getElementById('game');
+      ctx = canvas.getContext('2d', { alpha: true });
+
+      // Nice canvas setup
+      ctx.imageSmoothingEnabled = false; // crisp pixel art sprites (vectors unaffected)
+
+      initTailwind();
+      initAudio();
+      loadBestScore();
+      setupInput();
+      initDecor();
+
+      // Seed a few resources even on title (they get replaced on start)
+      for (let i = 0; i < 6; i++) {
+        spawnResource();
+      }
+
+      // Initial camera for title
+      camera.x = 480;
+      camera.y = 180;
+
+      // Start the render loop
+      requestAnimationFrame(gameLoop);
+
+      // Gentle instruction to user
+      console.log('%c[Redtail Forager] Game ready. Press any key or click the canvas to start foraging as Ion.', 'color:#64748b');
+    }
+
+    // Boot the game
+    window.onload = init;
+  </script>
+</body>
+</html>
