@@ -24,7 +24,7 @@
             <div class="text-[10px] text-red-400/80 -mt-1 tracking-[2px] font-medium">ION'S RIVER ADVENTURE</div>
           </div>
         </div>
-        <div class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-emerald-300">AMAZON TRIBUTARY • WORKING BUILD</div>
+        <div class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-emerald-300">AMAZON TRIBUTARY • PIXEL ART + WORKING</div>
       </div>
     </div>
 
@@ -43,11 +43,11 @@
         </div>
       </div>
     </div>
-    <div class="pb-6 text-center text-[10px] text-slate-500">Red Tail Catfish is Ion's favourite animal • Fully working build</div>
+    <div class="pb-6 text-center text-[10px] text-slate-500">Red Tail Catfish is Ion's favourite animal • Pixel art version</div>
   </div>
 
   <script>
-    // ==================== COMPLETE WORKING GAME ====================
+    // ==================== COMPLETE WORKING GAME WITH PIXEL ART ====================
     const W = 960, H = 640;
     const WORLD_W = 2600, WORLD_H = 860;
     const RESOURCE_MAX = 24;
@@ -62,17 +62,12 @@
     };
     const TYPE_KEYS = Object.keys(RESOURCE_TYPES);
 
-    // === Pixel art assets recovered from earlier image_gen generation ===
-    // These live in assets/ so they are easy to manage and don't bloat the HTML.
+    // Pixel art assets (loaded from assets/ folder)
     const playerSheet = new Image(); playerSheet.src = "assets/player_sheet.png";
     const arapaimaImg = new Image(); arapaimaImg.src = "assets/arapaima.png";
-
     const resImgs = {
-      insect: new Image(),
-      worm:   new Image(),
-      tetra:  new Image(),
-      fruit:  new Image(),
-      pearl:  new Image()
+      insect: new Image(), worm: new Image(), tetra: new Image(),
+      fruit: new Image(), pearl: new Image()
     };
     resImgs.insect.src = "assets/mayfly.png";
     resImgs.worm.src   = "assets/bloodworm.png";
@@ -348,7 +343,6 @@
       const sx = Math.floor(r.x - camera.x);
       const sy = Math.floor(r.y - camera.y);
       const img = resImgs[r.type];
-
       if (!img) return;
 
       ctx.save();
@@ -380,48 +374,9 @@
 
       const s = player.size || 1;
       const dw = 72 * s, dh = 29 * s;
-      const dx = -42 * s, dy = -14.5 * s;   // registration so rotation feels natural around "nose"
+      const dx = -42 * s, dy = -14.5 * s;
 
       ctx.drawImage(playerSheet, sxFrame, 0, frameW, frameH, dx, dy, dw, dh);
-      ctx.restore();
-    }
-
-      ctx.fillStyle = '#63523f';
-      ctx.beginPath(); ctx.moveTo(19 * s, 2 * s); ctx.quadraticCurveTo(3 * s, 10 * s, -18 * s, 5 * s); ctx.quadraticCurveTo(-22 * s, 0, 19 * s, 2 * s); ctx.fill();
-
-      const tailBase = -27 * s;
-      ctx.fillStyle = '#c13c2f';
-      ctx.beginPath(); ctx.moveTo(tailBase, -1 * s); ctx.quadraticCurveTo(tailBase - 13 * s, -13 * s + wag * 7, tailBase - 31 * s, -3 * s + wag * 5); ctx.quadraticCurveTo(tailBase - 24 * s, 1 * s + wag * 3, tailBase, 0); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(tailBase, 1 * s); ctx.quadraticCurveTo(tailBase - 13 * s, 13 * s - wag * 7, tailBase - 31 * s, 4 * s - wag * 5); ctx.quadraticCurveTo(tailBase - 24 * s, -1 * s - wag * 2, tailBase, 0); ctx.fill();
-
-      ctx.strokeStyle = '#8f2a22'; ctx.lineWidth = 2.5 * s;
-      ctx.beginPath(); ctx.moveTo(tailBase - 4 * s, 0); ctx.quadraticCurveTo(tailBase - 18 * s, -7 * s + wag * 4, tailBase - 29 * s, -1 * s + wag * 3); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tailBase - 4 * s, 0); ctx.quadraticCurveTo(tailBase - 18 * s, 7 * s - wag * 4, tailBase - 29 * s, 2 * s - wag * 3); ctx.stroke();
-
-      ctx.fillStyle = '#2f251c';
-      ctx.beginPath(); ctx.moveTo(-6 * s, -8 * s); ctx.lineTo(4 * s, -21 * s); ctx.lineTo(15 * s, -7 * s); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-17 * s, -5.5 * s); ctx.lineTo(-10 * s, -10.5 * s); ctx.lineTo(-4 * s, -5.5 * s); ctx.fill();
-
-      ctx.fillStyle = '#52493a';
-      ctx.beginPath(); ctx.moveTo(6 * s, 7 * s); ctx.lineTo(17 * s, 17 * s); ctx.lineTo(21 * s, 7.5 * s); ctx.fill();
-
-      ctx.fillStyle = '#e8e2d3'; ctx.beginPath(); ctx.arc(13 * s, -2.2 * s, 4.6 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(14.5 * s, -1.8 * s, 2.3 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(12.6 * s, -3.1 * s, 1.1 * s, 0, Math.PI * 2); ctx.fill();
-
-      ctx.strokeStyle = '#2a2118'; ctx.lineWidth = 1.8 * s;
-      const mouthY = 2.2 * s + (player.mouthOpen * 0.3);
-      ctx.beginPath(); ctx.moveTo(22 * s, 0.5 * s); ctx.quadraticCurveTo(16 * s, mouthY, 12.5 * s, mouthY - 0.5); ctx.stroke();
-
-      ctx.strokeStyle = '#3f2c22'; ctx.lineWidth = 1.15 * s;
-      const barbWag = Math.sin(t * 0.008) * 0.9 + wag * 0.2;
-      ctx.beginPath(); ctx.moveTo(19 * s, -1.2 * s); ctx.quadraticCurveTo(27 * s, -5 * s + barbWag * 4, 43 * s, -3 * s + barbWag * 7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(18.5 * s, 2 * s); ctx.quadraticCurveTo(26 * s, 7 * s - barbWag * 3, 41 * s, 11 * s - barbWag * 6); ctx.stroke();
-
-      ctx.lineWidth = 0.9 * s;
-      ctx.beginPath(); ctx.moveTo(20 * s, 0); ctx.lineTo(31 * s, 1.5 * s + barbWag * 3); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(20.5 * s, 0.8 * s); ctx.lineTo(29 * s, 4 * s - barbWag * 2); ctx.stroke();
-
       ctx.restore();
     }
 
@@ -447,37 +402,13 @@
       ctx.restore();
     }
 
-      ctx.strokeStyle = stunned ? '#37443b' : '#1f2a23'; ctx.lineWidth = 1.4 * s;
-      for (let i = 0; i < 4; i++) { const bx = 12 * s - i * 11 * s; ctx.beginPath(); ctx.moveTo(bx, -7 * s); ctx.lineTo(bx - 3 * s, 7 * s); ctx.stroke(); }
-
-      ctx.fillStyle = stunned ? '#2a342f' : '#1f2923'; ctx.beginPath(); ctx.ellipse(18 * s, 0, 13 * s, 9.5 * s, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#111a14'; ctx.beginPath(); ctx.ellipse(27 * s, 1 * s, 6 * s, 3.8 * s, 0, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = stunned ? '#8a8a6a' : '#f4d35e'; ctx.beginPath(); ctx.arc(20 * s, -3.2 * s, 4.2 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = stunned ? '#222' : '#2a1100'; ctx.beginPath(); ctx.arc(21.5 * s, -3 * s, 2.1 * s, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = stunned ? '#222c26' : '#1a241f';
-      ctx.beginPath(); ctx.moveTo(-30 * s, 0); ctx.quadraticCurveTo(-46 * s, -14 * s + wag * 6, -62 * s, -4 * s + wag * 4); ctx.quadraticCurveTo(-52 * s, 2 * s + wag * 2, -30 * s, 0); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-30 * s, 0); ctx.quadraticCurveTo(-46 * s, 14 * s - wag * 6, -62 * s, 5 * s - wag * 4); ctx.quadraticCurveTo(-52 * s, -1 * s - wag * 2, -30 * s, 0); ctx.fill();
-
-      ctx.fillStyle = '#1a241f';
-      ctx.beginPath(); ctx.moveTo(-4 * s, -8 * s); ctx.lineTo(6 * s, -19 * s); ctx.lineTo(12 * s, -7 * s); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-18 * s, 7 * s); ctx.lineTo(-8 * s, 16 * s); ctx.lineTo(-4 * s, 6 * s); ctx.fill();
-
-      if (stunned) {
-        ctx.strokeStyle = 'rgba(245, 245, 200, 0.6)'; ctx.lineWidth = 1.5;
-        const st = t * 0.012;
-        for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(8 * s + i * 6, -14 * s - Math.sin(st + i) * 2, 3.5, 0, Math.PI * 2); ctx.stroke(); }
-      }
-      ctx.restore();
-    }
-
     function drawParticles() {
       for (const p of particles) {
         const alpha = p.life / p.maxLife; ctx.fillStyle = p.color; ctx.globalAlpha = alpha * 0.95;
         ctx.fillRect(p.x - camera.x - p.size / 2, p.y - camera.y - p.size / 2, p.size, p.size);
       }
       ctx.globalAlpha = 1;
+
       ctx.strokeStyle = 'rgba(210, 235, 255, 0.65)';
       for (const b of bubbles) {
         const alpha = Math.min(1, b.life / 26); const sx = b.x - camera.x, sy = b.y - camera.y;
@@ -610,13 +541,13 @@
 
     function init() {
       canvas = document.getElementById('game'); ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;  // crisp pixel art
+      ctx.imageSmoothingEnabled = false;
       initDecor();
       for (let i = 0; i < 12; i++) spawnResource();
       camera.x = 480; camera.y = 180;
       requestAnimationFrame(gameLoop);
       setupInput();
-      console.log('%c[Redtail Forager] Clean working build loaded successfully.', 'color:#4ade80');
+      console.log('%c[Redtail Forager] Pixel art version loaded successfully.', 'color:#4ade80');
     }
     window.onload = init;
   </script>
