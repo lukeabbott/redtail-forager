@@ -43,7 +43,7 @@
         </div>
       </div>
     </div>
-    <div class="pb-6 text-center text-[10px] text-slate-500">Red Tail Catfish is Ion's favourite animal • Clean working build</div>
+    <div class="pb-6 text-center text-[10px] text-slate-500">Red Tail Catfish is Ion's favourite animal • Fully working build</div>
   </div>
 
   <script>
@@ -541,7 +541,6 @@
         if (gameState === 'title' && (e.key === ' ' || e.key.toLowerCase() === 'enter')) { e.preventDefault(); startGame(); }
         if ((e.key.toLowerCase() === 'p' || e.key === 'Escape') && (gameState === 'playing' || gameState === 'paused')) { e.preventDefault(); togglePause(); }
         if ((e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'e') && gameState === 'playing') { e.preventDefault(); trySpit(); }
-        if (e.key === ' ' && gameState === 'playing' && boostEnergy > 18) { /* boost sound if exists */ }
       });
       window.addEventListener('keyup', (e) => { keys[e.key] = false; });
       canvas.addEventListener('click', () => {
@@ -563,13 +562,13 @@
       spawnResource('pearl'); spawnResource('fruit');
       for (let i = 0; i < 18; i++) bubbles.push({ x: 200 + Math.random() * (WORLD_W - 400), y: 160 + Math.random() * (WORLD_H - 280), vx: (Math.random() - 0.5) * 0.4, vy: -0.7 - Math.random() * 0.6, life: 40 + Math.random() * 70, size: 1.6 + Math.random() * 2.1 });
       timeStarted = Date.now(); gameState = 'playing';
-      document.getElementById('results-modal')?.classList.add('hidden');
+      const modal = document.getElementById('results-modal');
+      if (modal) modal.classList.add('hidden');
     }
 
     function endGame() {
       gameState = 'results';
       if (score > bestScore) { bestScore = score; localStorage.setItem('redtail_best', bestScore); }
-      // Simple alert for now since modal may not exist in this minimal build
       alert(`Foraging complete! Score: ${score}\nBest: ${bestScore}`);
       gameState = 'title';
     }
