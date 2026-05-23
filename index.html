@@ -187,6 +187,7 @@
       const r = resources[i]; const def = RESOURCE_TYPES[r.type];
       score += def.points;
       collected[r.type] = (collected[r.type] || 0) + 1; totalCollectedCount++;
+      spitAmmo = Math.min(4, spitAmmo + 1); lastEatenType = r.type;
       createParticles(r.x, r.y, r.type, r.type === 'pearl' ? 15 : 9);
       player.mouthOpen = 7; player.size = Math.min(1.18, player.size + 0.0035);
       resources.splice(i, 1);
@@ -402,6 +403,22 @@
       ctx.restore();
     }
 
+    function drawProjectiles() {
+      for (const p of projectiles) {
+        const alpha = Math.min(1, p.life / 18);
+        const sx = p.x - camera.x;
+        const sy = p.y - camera.y;
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 4.5, 3.2, Math.atan2(p.vy, p.vx), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(sx - 1.5, sy - 2, 2, 1.5);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     function drawParticles() {
       for (const p of particles) {
         const alpha = p.life / p.maxLife; ctx.fillStyle = p.color; ctx.globalAlpha = alpha * 0.95;
@@ -439,8 +456,8 @@
       ctx.font = '500 10px Inter, system_ui';
       for (const [key, label] of entries) {
         const count = collected[key] || 0; const def = RESOURCE_TYPES[key];
-        ctx.fillStyle = 'rgba(15, 42, 70, 0.85)'; ctx.roundRect(xPos, y, pillW, 30, 999); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.roundRect(xPos, y, pillW, 30, 999); ctx.fill();
+        ctx.fillStyle = 'rgba(15, 42, 70, 0.85)'; ctx.beginPath(); if(typeof ctx.roundRect==='function')ctx.roundRect(xPos,y,pillW,30,999);else ctx.rect(xPos,y,pillW,30); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.beginPath(); if(typeof ctx.roundRect==='function')ctx.roundRect(xPos,y,pillW,30,999);else ctx.rect(xPos,y,pillW,30); ctx.fill();
         ctx.fillStyle = def.color; ctx.beginPath(); ctx.arc(xPos + 15, y + 15, 4.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#cbd5e1'; ctx.fillText(count.toString(), xPos + 28, y + 19);
         ctx.fillStyle = '#64748b'; ctx.fillText(label, xPos + 28, y + 9);
@@ -542,6 +559,7 @@
     function init() {
       canvas = document.getElementById('game'); ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
+      bestScore = parseInt(localStorage.getItem('redtail_best') || '0', 10) || 0;
       initDecor();
       for (let i = 0; i < 12; i++) spawnResource();
       camera.x = 480; camera.y = 180;
